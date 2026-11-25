@@ -135,7 +135,7 @@ namespace Burntime.Remaster
             {
                 MouseControl = MouseButton.Right,
                 TouchControl = TouchControl.LongPress
-            }, () => !app.SmallDeviceUi);
+            }, () => !gui.HasHudButtons);
             view.Prompts.AddDynamic(
                 () => GetLocationInfoPrompt(MouseButton.Left),
                 LocationInfoPrompt("@prompts?27", MouseButton.Left),
@@ -538,9 +538,11 @@ namespace Burntime.Remaster
                 _nextCharacterPrompt.UpdatePosition(app.Engine.Resolution.SafeArea.Position + new Vector2(44, MainUiOriginalWindow.CompactPartyPromptY));
                 return;
             }
-            int portraitLeft = app.Engine.Resolution.Game.x / 2 + portraitLeftOffset;
+            Rect hud = gui.HasHudButtons ? new Rect(gui.Position, gui.Size)
+                : new Rect(Vector2.Zero, app.Engine.Resolution.Game);
+            int portraitLeft = hud.Left + hud.Width / 2 + portraitLeftOffset;
             int portraitRight = portraitLeft + portraitWidth;
-            int baseline = app.Engine.Resolution.Game.y - bottomMargin;
+            int baseline = hud.Bottom - bottomMargin;
             _previousCharacterPrompt.UpdatePosition(new Vector2(
                 portraitLeft - portraitGap, baseline));
             _nextCharacterPrompt.UpdatePosition(new Vector2(

@@ -176,7 +176,7 @@ namespace Burntime.Remaster
             {
                 MouseControl = MouseButton.Right,
                 TouchControl = TouchControl.LongPress
-            }, () => !app.SmallDeviceUi && CanShowActionsMenuPrompt());
+            }, () => !gui.HasHudButtons && CanShowActionsMenuPrompt());
             view.Prompts.AddDynamic(InputAction.Primary,
                 GetDirectInteractionPrompt,
                 "@prompts?26", "@prompts?23", "@prompts?41",
@@ -528,10 +528,10 @@ namespace Burntime.Remaster
             app.Engine.Xbr2IndividualLayer = gui.Layer;
             UpdateInteractionCursor();
 
-            bool showTouchTalk = !app.SmallDeviceUi && app.LastInputMode == InputMode.Touch &&
+            bool showTouchTalk = !gui.HasHudButtons && app.LastInputMode == InputMode.Touch &&
                 interactionMode == LocationInteractionMode.Talk &&
                 !dialog.IsVisible && !manualWindow.IsVisible;
-            bool showTouchFight = !app.SmallDeviceUi && app.LastInputMode == InputMode.Touch &&
+            bool showTouchFight = !gui.HasHudButtons && app.LastInputMode == InputMode.Touch &&
                 interactionMode == LocationInteractionMode.Fight &&
                 !dialog.IsVisible && !manualWindow.IsVisible;
             if (touchTalkAni.IsVisible != showTouchTalk)
@@ -771,9 +771,9 @@ namespace Burntime.Remaster
                 groupActionsPrompt.UpdatePosition(compactNextPosition);
                 return;
             }
-            int portraitLeft = app.Engine.Resolution.Game.x / 2 + portraitLeftOffset;
+            int portraitLeft = gui.Position.x + gui.Size.x / 2 + portraitLeftOffset;
             int portraitRight = portraitLeft + portraitWidth;
-            int baseline = app.Engine.Resolution.Game.y - bottomMargin;
+            int baseline = gui.Position.y + gui.Size.y - bottomMargin;
             previousCharacterPrompt.UpdatePosition(new Vector2(
                 portraitLeft - portraitGap, baseline));
             Vector2 nextPosition = new(portraitRight + portraitGap, baseline);
@@ -1056,7 +1056,7 @@ namespace Burntime.Remaster
             }
 
             // 0: interaction mode
-            if (!view.Location.IsCity && (openedByMouse || !app.SmallDeviceUi && app.LastInputMode == InputMode.Touch))
+            if (!view.Location.IsCity && (openedByMouse || !gui.HasHudButtons && app.LastInputMode == InputMode.Touch))
             {
                 if (interactionMode == LocationInteractionMode.Fight)
                     AddLine("@burn?350", OnMenuSpeak, new(InputAction.ToggleInteractionMode));

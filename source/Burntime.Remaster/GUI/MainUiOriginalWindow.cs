@@ -21,6 +21,7 @@ namespace Burntime.Remaster
 
         }
 
+        public virtual bool HasHudButtons => false;
         public abstract void UpdatePlayer();
         public abstract void SetMapRenderArea(MapView mapView, Vector2 size);
         public abstract int ExpectedTravelDays { get; set; }
@@ -63,8 +64,8 @@ namespace Burntime.Remaster
                         artwork = painted;
                 }
                 Vector2f paintedSize = (Vector2f)artwork.Size * source.Resolution;
-                float scale = System.Math.Min(21f / System.Math.Max(1, paintedSize.x),
-                    21f / System.Math.Max(1, paintedSize.y));
+                float scale = System.Math.Min((Size.x - 4f) / System.Math.Max(1, paintedSize.x),
+                    (Size.y - 4f) / System.Math.Max(1, paintedSize.y));
                 icon.Resolution = source.Resolution * scale;
                 if (icon.Animation != null) icon.Animation.Progressive = false;
                 target.SelectSprite(icon);
@@ -85,6 +86,8 @@ namespace Burntime.Remaster
         readonly CompactInteractionButton _interactionButton;
         bool hasInteractionMode;
         internal Button InteractionModeButton => _interactionButton;
+        internal Button MenuButton => _menuButton;
+        public override bool HasHudButtons => app.SmallDeviceUi || ((BurntimeClassic)app).IpadLayout;
 
         public string PromptText { get; set; } = "";
 
@@ -169,20 +172,29 @@ namespace Burntime.Remaster
 
         void ApplyLayout()
         {
-            _menuButton.IsVisible = app.SmallDeviceUi;
-            _interactionButton.IsVisible = app.SmallDeviceUi && hasInteractionMode;
+            _menuButton.IsVisible = HasHudButtons;
+            _interactionButton.IsVisible = HasHudButtons && hasInteractionMode;
+            Rect area = HasHudButtons ? app.Engine.Resolution.SafeArea : new Rect(Vector2.Zero, app.Engine.Resolution.Game);
+            Position = area.Position;
+            Size = area.Size;
             if (app.SmallDeviceUi)
             {
-                Rect safe = app.Engine.Resolution.SafeArea;
-                Position = safe.Position;
-                Size = safe.Size;
                 _menuButton.Size = new Vector2(hasInteractionMode ? 30 : CompactWidth - 8, 25);
                 _menuButton.Position = new Vector2(hasInteractionMode ? 32 : 4, Size.y - 27);
+                _interactionButton.Size = new Vector2(25, 25);
                 _interactionButton.Position = new Vector2(4, Size.y - 27);
                 _uiElement1.Hide();
                 _uiElement2.Hide();
                 _playerFace.Position = new Vector2(2, 2);
                 return;
+            }
+            if (HasHudButtons)
+            {
+                // Stack the controls in the unused left end of the wide HUD.
+                _interactionButton.Size = new Vector2(30, 17);
+                _interactionButton.Position = new Vector2(4, Size.y - 38);
+                _menuButton.Size = new Vector2(30, hasInteractionMode ? 17 : 25);
+                _menuButton.Position = new Vector2(4, Size.y - (hasInteractionMode ? 19 : 32));
             }
             _uiElement1.Show();
             _uiElement2.Show();
@@ -195,6 +207,9 @@ namespace Burntime.Remaster
         {
             base.OnUpdate(elapsed);
             _menuButton.IsKeyboardSelected = app.LastInputMode is InputMode.Keyboard or InputMode.Gamepad;
+            if (HasHudButtons && !app.SmallDeviceUi)
+                _playerFace.Position = new Vector2(Size.x / 2 - 31,
+                    Size.y - System.Math.Max(56, _playerFace.Size.y));
             if (!app.SmallDeviceUi || app.GameState is not ClassicGame game || game.World.ActivePlayer < 0)
                 return;
             Player player = game.World.ActivePlayerObj;
@@ -216,7 +231,8 @@ namespace Burntime.Remaster
             }
             int sideMargin = ((BurntimeClassic)app).IpadLayout ? 0 : 16;
             mapView.SetViewport(new Vector2(sideMargin, 0),
-                new Vector2(size.x - sideMargin * 2, size.y - 40));
+                new Vector2(size.x - sideMargin * 2,
+                    (HasHudButtons ? app.Engine.Resolution.SafeArea.Bottom : size.y) - 40));
         }
 
         public override void OnRender(RenderTarget Target)
@@ -233,7 +249,10 @@ namespace Burntime.Remaster
                 Target.RenderRect(new Vector2(0, 0), new Vector2(16, Size.y - 40), new PixelColor(0, 0, 0));
                 Target.RenderRect(new Vector2(Size.x - 16, 0), new Vector2(17, Size.y - 40), new PixelColor(0, 0, 0));
             }
-            Target.RenderRect(new Vector2(0, Size.y - 40), new Vector2(Size.x + 1, 41), new PixelColor(0, 0, 0));
+            // Extend the black HUD beneath system insets; its contents use safe bounds.
+            Target.RenderRect(new Vector2(-Position.x, Size.y - 40),
+                new Vector2(app.Engine.Resolution.Game.x + 1,
+                    app.Engine.Resolution.Game.y - Position.y - Size.y + 41), PixelColor.Black);
 
             Target.Layer++;
             ClassicGame game = app.GameState as ClassicGame;
@@ -286,7 +305,9 @@ namespace Burntime.Remaster
             {
                 txt.AddArgument("|J", ExpectedTravelDays);
                 string travelDuration = txt[104];
-                Vector2 duration = new(Size.x / 2 + 61 + inputPromptMargin, secondLineY);
+                // Leave the bottom-right row free for target/action prompts on tablets.
+                Vector2 duration = new(Size.x / 2 + 61 + inputPromptMargin,
+                    HasHudButtons ? Size.y - 40 : secondLineY);
                 _standardFont.DrawText(Target, duration, travelDuration,
                     TextAlignment.Left, VerticalTextAlignment.Top);
             }
