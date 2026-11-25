@@ -1,7 +1,7 @@
 # Rendered scene regression tests
 
 This suite runs the real MonoGame window and resource loader in separate classic,
-newgfx, classic-no-hints, and mobile processes. It requires .NET 10, a graphical desktop/OpenGL context,
+newgfx, classic-no-hints, phone, and tablet processes. It requires .NET 10, a graphical desktop/OpenGL context,
 and Python with Pillow. It does not work with the headless simulation renderer.
 
 For isolated touch captures and input-dispatch assertions, run:
@@ -34,8 +34,10 @@ scripts/visual-test.sh
 
 Alternatively set `PYTHON` to an existing interpreter with Pillow installed.
 Use `--mode classic`, `--mode newgfx`, or `--mode classic-no-hints` for a smaller
-run, `--mode mobile` for the eight phone baselines, and `--skip-build` when the dedicated build is already current. The default
-is `--mode all` (three desktop variants plus mobile); `--mode both` still runs classic and newgfx.
+run, `--mode mobile` for the eight phone baselines, or `--mode tablet` for the
+seven tablet HUD baselines. Use `--skip-build` when the dedicated build is already
+current. The default is `--mode all` (three desktop variants plus phone and tablet);
+`--mode both` still runs classic and newgfx.
 `classic-no-hints` uses classic graphics and the normal Hide UI hints setting
 (`prompts=2`), disabling tooltip panels and input prompts. The other variants
 explicitly use Full hints (`prompts=0`).
@@ -51,8 +53,8 @@ terminated after four minutes; an unsettled scene times out after one minute.
 
 ## Baseline review
 
-Baselines live in `tests/visual/baselines/classic`, `newgfx`, and
-`classic-no-hints`, and `mobile`. Missing baselines
+Baselines live under `tests/visual/baselines/` in `classic`, `newgfx`,
+`classic-no-hints`, `mobile`, and `tablet`. Missing baselines
 are failures, including the first run: review the generated images before
 establishing the initial baseline. The test never rewrites baselines.
 
@@ -187,6 +189,26 @@ failures also fail comparisons and block baseline acceptance.
 Other phone sizes, cutout sides, and interaction sequences remain covered by the
 extended assertion suites below, without adding more baseline variants. All phone
 captures are desktop simulations, rather than captures from physical phones.
+
+## Tablet HUD screenshot baselines
+
+Run `scripts/visual-test.sh --mode tablet` for seven wide mobile HUD comparisons,
+also included in the default suite. These use remastered graphics at 2752x2064
+with a 40-pixel home-indicator inset, the mobile platform layout, and the original
+bottom HUD rather than the phone sidebar.
+
+The captures cover world-map touch/group selection, world/local gamepad selection
+and action prompts, Talk and Fight buttons, the city HUD, and the local party menu.
+Fixtures dispatch real button taps and check that controls and visible overlay
+prompts stay inside the safe black HUD, with no duplicate legacy mouth indicator.
+Shared `party-*` fixtures keep their own touch/gamepad modes; do not force touch
+controls across this suite. Baselines live in `tests/visual/baselines/tablet` and
+use the same explicit review/acceptance workflow as the other modes.
+
+`--tablet` can also be passed to the private game runner with `--scenario=...` for
+focused captures. This is a desktop simulation of the wide iOS/Android layout.
+Other tablet shapes can be checked with the existing assertion fixtures without
+committing a separate baseline matrix for every screen size.
 
 ## Compact party HUD
 

@@ -54,7 +54,7 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
 
     void OpenHudModeCapture(string name)
     {
-        OpenPhoneHudCapture("phone-location-touch-member");
+        OpenPartyHudCapture("phone-location-touch-member");
         var player = app.Game.World.ActivePlayerObj;
         if (name.EndsWith("city"))
         {
@@ -94,7 +94,7 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
     {
         bool local = name.Contains("local") || name.EndsWith("drag-cancelled");
         bool party = name.Contains("party") || name.EndsWith("select-member") || name.EndsWith("drag-cancelled");
-        if (party) OpenPhoneHudCapture(local ? "phone-location-gamepad-member" : "phone-map-touch-group");
+        if (party) OpenPartyHudCapture(local ? "phone-location-gamepad-member" : "phone-map-touch-group");
         else Open(local ? "location" : "map");
         var player = app.Game.World.ActivePlayerObj;
         if (!party)
@@ -174,6 +174,26 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
             if (board.Left < safe.Left || board.Top < safe.Top || board.Right > safe.Right || board.Bottom > safe.Bottom)
                 issues.Add($"{name}: the camp noticeboard is outside the safe area.");
         }
+        if (!app.SmallDeviceUi && app.IpadLayout &&
+            Descendants(scene).OfType<MainUiOriginalWindow>().FirstOrDefault() is { } hud)
+        {
+            int hudTop = safe.Bottom - 40;
+            foreach (Button button in new[] { hud.MenuButton, hud.InteractionModeButton })
+            {
+                Rect bounds = button.Boundings + hud.PositionOnScreen;
+                if (button.IsVisible && (bounds.Top < hudTop || bounds.Bottom > safe.Bottom))
+                    issues.Add($"{name}: a mobile HUD button is outside the black HUD.");
+            }
+            foreach (Window row in Descendants(scene).Where(window => window.Parent is InputPromptOverlay))
+            {
+                if (!ReadPrivate<bool>(row, "_hasVisiblePrompts")) continue;
+                Rect bounds = row.Boundings + row.Parent!.PositionOnScreen;
+                if (bounds.Top < hudTop || bounds.Bottom > safe.Bottom)
+                    issues.Add($"{name}: a mobile overlay prompt is outside the black HUD.");
+            }
+            if (Descendants(scene).Any(window => window.GetType().Name == "TouchModeIndicator" && window.IsVisible))
+                issues.Add($"{name}: the legacy mouth icon duplicates the mobile HUD button.");
+        }
         foreach (Window window in Descendants(scene))
         {
             bool visible = true;
@@ -225,7 +245,7 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
     {
         if (name.StartsWith("phone-", StringComparison.Ordinal))
         {
-            OpenPhoneHudCapture(name);
+            OpenPartyHudCapture(name);
             return;
         }
         if (!gameCreated)
@@ -340,7 +360,7 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
         app.LastInputMode = inputMode;
     }
 
-    void OpenPhoneHudCapture(string name)
+    void OpenPartyHudCapture(string name)
     {
         InputMode mode = name.Contains("-touch-") ? InputMode.Touch : InputMode.Gamepad;
         OpenStoreCapture("03-world-map", mode);
@@ -373,7 +393,7 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
         }
         player.SelectGroup(player.Party);
         app.Game.World.Time = .55f;
-        bool local = name.StartsWith("phone-location-", StringComparison.Ordinal);
+        bool local = name.Contains("-location-", StringComparison.Ordinal);
         app.SetScene(local ? "LocationScene" : "MapScene");
         app.LastInputMode = mode;
         app.Process(0);
@@ -403,7 +423,7 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
                 !inline.Any(entry => entry.Prompt.Action == InputAction.RightArea) ||
                 local && !inline.Any(entry => entry.Prompt.Action == InputAction.Secondary))
                 throw new InvalidOperationException("Phone party selection/action prompts are missing.");
-            if (inline.Any(entry => entry.Position.x < app.Engine.Resolution.SafeArea.Left ||
+            if (app.SmallDeviceUi && inline.Any(entry => entry.Position.x < app.Engine.Resolution.SafeArea.Left ||
                 entry.Position.x >= app.Engine.Resolution.SafeArea.Left + MainUiOriginalWindow.CompactWidth))
                 throw new InvalidOperationException("Phone party prompts are outside the HUD.");
         }
@@ -501,6 +521,11 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
                 modal.Hide();
             app.SceneManager.ClearTouchGestures();
             app.Process(0);
+        }
+        if (name.StartsWith("party-", StringComparison.Ordinal))
+        {
+            OpenPartyHudCapture(name);
+            return;
         }
         if (name.StartsWith("hud-mode-", StringComparison.Ordinal))
         {

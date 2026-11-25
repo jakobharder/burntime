@@ -15,14 +15,21 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "artifacts/visual-build"
 BASELINES = ROOT / "tests/visual/baselines"
 DESKTOP_MODES = ["classic", "newgfx", "classic-no-hints"]
-MODES = [*DESKTOP_MODES, "mobile"]
+MODES = [*DESKTOP_MODES, "mobile", "tablet"]
 MOBILE_SCENARIOS = ["map", "location", "inventory", "trader", "info", "manual", "options", "hud-menu-local-party"]
+
+TABLET_SCENARIOS = ["party-map-touch-group", "party-map-gamepad-member",
+                    "party-location-gamepad-member", "hud-mode-talk", "hud-mode-fight",
+                    "hud-mode-city", "hud-menu-local-party"]
 
 
 def capture_arguments(mode, actual, native_filter=False):
     if mode == "mobile":
         return ["--visual-test", "newgfx", str(actual), "--phone-safe-left",
                 "--touch-controls", "--scenario=" + ",".join(MOBILE_SCENARIOS)]
+    if mode == "tablet":
+        return ["--visual-test", "newgfx", str(actual), "--tablet",
+                "--scenario=" + ",".join(TABLET_SCENARIOS)]
     return ["--visual-test", mode, str(actual)] + (["--native-filter"] if native_filter else [])
 
 
@@ -119,13 +126,14 @@ def run_tests(args):
             expected = json.loads(manifest.read_text())
             if not expected or set(expected) != {image.stem for image in actual.glob("*.png")}:
                 errors.append("Capture manifest does not match the screenshots on disk.")
-        if mode == "mobile":
+        if mode in ("mobile", "tablet"):
             safe_errors = actual / "safe-area-errors.json"
             if not safe_errors.exists():
                 errors.append("Safe-area validation results are missing.")
             else:
                 errors.extend(json.loads(safe_errors.read_text()))
-            if manifest.exists() and json.loads(manifest.read_text()) != MOBILE_SCENARIOS:
+            required = MOBILE_SCENARIOS if mode == "mobile" else TABLET_SCENARIOS
+            if manifest.exists() and json.loads(manifest.read_text()) != required:
                 errors.append("Mobile capture suite does not match its required scenarios.")
         cases = []
         # Also show partial captures after a crash or timeout.

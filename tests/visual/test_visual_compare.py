@@ -33,30 +33,35 @@ class VisualComparisonTests(unittest.TestCase):
             self.assertEqual("size-mismatch", visual.compare(actual, baseline, diff)["status"])
 
     def test_mobile_safe_area_failure_blocks_acceptance(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            args = SimpleNamespace(skip_build=True, output=root / "run", mode="mobile",
-                                   native_filter=False, baselines=root / "baselines")
+        for mode, names in [("mobile", visual.MOBILE_SCENARIOS), ("tablet", visual.TABLET_SCENARIOS)]:
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                args = SimpleNamespace(skip_build=True, output=root / "run", mode=mode,
+                                       native_filter=False, baselines=root / "baselines")
 
-            def capture(command, **kwargs):
-                self.assertIn("--phone-safe-left", command)
-                self.assertIn("--touch-controls", command)
-                actual = Path(command[4])
-                names = visual.MOBILE_SCENARIOS
-                for name in names:
-                    Image.new("RGB", (2, 2)).save(actual / (name + ".png"))
-                (actual / "captures.json").write_text(json.dumps(names))
-                (actual / "resources.log").write_text("")
-                (actual / "safe-area-errors.json").write_text(json.dumps(["info: outside safe area"]))
-                return SimpleNamespace(returncode=0)
+                def capture(command, **kwargs):
+                    if mode == "mobile":
+                        self.assertIn("--phone-safe-left", command)
+                        self.assertIn("--touch-controls", command)
+                    else:
+                        self.assertIn("--tablet", command)
+                        # Tablet fixtures switch between touch and controller input themselves.
+                        self.assertNotIn("--touch-controls", command)
+                    actual = Path(command[4])
+                    for name in names:
+                        Image.new("RGB", (2, 2)).save(actual / (name + ".png"))
+                    (actual / "captures.json").write_text(json.dumps(names))
+                    (actual / "resources.log").write_text("")
+                    (actual / "safe-area-errors.json").write_text(json.dumps(["HUD outside safe area"]))
+                    return SimpleNamespace(returncode=0)
 
-            with patch.object(visual.subprocess, "run", side_effect=capture):
-                self.assertEqual(1, visual.run_tests(args))
-            results = json.loads((args.output / "results.json").read_text())
-            self.assertIn("info: outside safe area", results["mobile"]["errors"])
-            with self.assertRaises(ValueError):
-                visual.accept(SimpleNamespace(run=args.output, mode="mobile", all=True,
-                                              baselines=args.baselines))
+                with patch.object(visual.subprocess, "run", side_effect=capture):
+                    self.assertEqual(1, visual.run_tests(args))
+                results = json.loads((args.output / "results.json").read_text())
+                self.assertIn("HUD outside safe area", results[mode]["errors"])
+                with self.assertRaises(ValueError):
+                    visual.accept(SimpleNamespace(run=args.output, mode=mode, all=True,
+                                                  baselines=args.baselines))
 
     def test_accept_requires_clean_run_and_selects_only_requested_image(self):
         with tempfile.TemporaryDirectory() as directory:

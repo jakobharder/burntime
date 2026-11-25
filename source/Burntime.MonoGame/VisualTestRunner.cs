@@ -88,10 +88,10 @@ internal sealed class VisualTestRunner(string outputDirectory, bool touchOnly = 
         // Deliberately small private CLI; the Python script owns the user interface.
         if (args.Length is < 3 or > 8 || (args.Contains("--gamepad") && (args.Contains("--touch") || args.Contains("--touch-controls"))) || args.Skip(3).Any(arg =>
             !arg.StartsWith("--scenario=", StringComparison.Ordinal) &&
-            arg is not ("--native-filter" or "--language=en" or "--language=de" or "--touch" or "--gamepad" or "--touch-controls" or "--phone-safe-left" or "--phone-safe-right" or "--phone-16x9")) || args[0] != "--visual-test" ||
+            arg is not ("--native-filter" or "--language=en" or "--language=de" or "--touch" or "--gamepad" or "--touch-controls" or "--phone-safe-left" or "--phone-safe-right" or "--phone-16x9" or "--tablet")) || args[0] != "--visual-test" ||
             args[1] is not ("classic" or "newgfx" or "classic-no-hints"))
         {
-            Console.Error.WriteLine("Usage: Burntime --visual-test classic|newgfx|classic-no-hints OUTPUT_DIRECTORY [--native-filter] [--language=en|--language=de] [--touch|--gamepad|--touch-controls] [--phone-safe-left|--phone-safe-right] [--phone-16x9] [--scenario=NAME]");
+            Console.Error.WriteLine("Usage: Burntime --visual-test classic|newgfx|classic-no-hints OUTPUT_DIRECTORY [--native-filter] [--language=en|--language=de] [--touch|--gamepad|--touch-controls] [--phone-safe-left|--phone-safe-right] [--phone-16x9] [--tablet] [--scenario=NAME]");
             return 2;
         }
         string output = Path.GetFullPath(args[2]);
@@ -105,11 +105,17 @@ internal sealed class VisualTestRunner(string outputDirectory, bool touchOnly = 
             $"newgfx={(args[1] == "newgfx" ? "true" : "false")}\nprompts={hints}\nlanguage={language}\nfullscreen=false\nmusic=off\nmap_music=none\ncontroller_glyphs=xbox\n");
         Platform.Math.SetRandomSeed(123);
         bool phone = args.Contains("--phone-safe-left") || args.Contains("--phone-safe-right") || args.Contains("--phone-16x9");
+        bool tablet = args.Contains("--tablet");
+        if (phone && tablet)
+        {
+            Console.Error.WriteLine("Choose either a phone layout or --tablet.");
+            return 2;
+        }
         string? scenario = args.FirstOrDefault(arg => arg.StartsWith("--scenario=", StringComparison.Ordinal))?[11..];
-        VisualTestRunner runner = new(output, args.Contains("--touch"), safeAreaReview: phone, scenario: scenario, gamepad: args.Contains("--gamepad"), touchControls: args.Contains("--touch-controls"));
+        VisualTestRunner runner = new(output, args.Contains("--touch"), safeAreaReview: phone || tablet, scenario: scenario, gamepad: args.Contains("--gamepad"), touchControls: args.Contains("--touch-controls"));
         try
         {
-            using BurntimeGame game = new(emulateSteamDeck: true, disableShaders: phone,
+            using BurntimeGame game = new(emulateSteamDeck: true, disableShaders: phone || tablet,
                 nearestPointOutputFiltering: args[1] != "newgfx" && !args.Contains("--native-filter"));
             if (phone)
             {
@@ -118,6 +124,12 @@ internal sealed class VisualTestRunner(string outputDirectory, bool touchOnly = 
                 game.EmulateSmallDeviceUi = true;
                 game.Resolution.NativeSafeAreaInsets = args.Contains("--phone-safe-left")
                     ? new(132, 12, 30, 63) : new(30, 12, 132, 63);
+            }
+            if (tablet)
+            {
+                game.CaptureSize = new(2752, 2064);
+                game.EmulateIpadLayout = true;
+                game.Resolution.NativeSafeAreaInsets = new(0, 0, 0, 40);
             }
             game.VisualTest = runner;
             game.Run();
