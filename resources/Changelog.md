@@ -2,6 +2,10 @@
 
 ## 1.3 (2026-10-04)
 
+### 1.3.3 (2026-11-29)
+
+- Fixed wide tablet HUD controls and input prompts extending outside safe screen bounds
+
 ### 1.3.2 (2026-11-25)
 
 - Fixed Android startup and resume initialization
