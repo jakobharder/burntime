@@ -39,8 +39,8 @@ def sign_release(source, identity, profile_path):
         if not app.is_dir():
             raise ValueError("Archive does not contain Payload/Burntime.app")
         info = plistlib.loads((app / "Info.plist").read_bytes())
-        if info.get("UIDeviceFamily") != [2]:
-            raise ValueError("Expected an iPad-only build")
+        if info.get("UIDeviceFamily") not in ([2], [1, 2]):
+            raise ValueError("Expected an iPad or universal iPhone/iPad device build")
         bundle_id = info["CFBundleIdentifier"]
         entitlements = dict(profile["Entitlements"])
         app_id = entitlements["application-identifier"]
