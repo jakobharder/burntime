@@ -32,13 +32,14 @@ internal sealed class VisualTestRunner(string outputDirectory, bool touchOnly = 
     public static int RunStoreCapture(string[] args)
     {
         if (args.Length is < 3 or > 4 || args[0] != "--store-capture" ||
-            args[1] is not ("ipad" or "steam" or "macos" or "phone" or "phone-safe-left" or "phone-safe-right") ||
+            args[1] is not ("iphone" or "ipad" or "steam" or "macos" or "phone" or "phone-safe-left" or "phone-safe-right") ||
             args.Length == 4 && args[3] is not ("--language=en" or "--language=de"))
         {
-            Console.Error.WriteLine("Usage: Burntime --store-capture ipad|steam|macos|phone|phone-safe-left|phone-safe-right OUTPUT_DIRECTORY [--language=en|--language=de]");
+            Console.Error.WriteLine("Usage: Burntime --store-capture iphone|ipad|steam|macos|phone|phone-safe-left|phone-safe-right OUTPUT_DIRECTORY [--language=en|--language=de]");
             return 2;
         }
         bool phone = args[1].StartsWith("phone", StringComparison.Ordinal);
+        bool iphone = args[1] == "iphone";
         string captureLanguage = args.Length == 4 && args[3] == "--language=de" ? "de" : "en";
         string output = Path.GetFullPath(args[2]);
         Directory.CreateDirectory(output);
@@ -54,18 +55,20 @@ internal sealed class VisualTestRunner(string outputDirectory, bool touchOnly = 
         var size = args[1] switch
         {
             "phone" or "phone-safe-left" or "phone-safe-right" => new Burntime.Platform.Vector2(2340, 1080),
+            "iphone" => new Burntime.Platform.Vector2(2868, 1320),
             "ipad" => new Burntime.Platform.Vector2(2752, 2064),
             "macos" => new Burntime.Platform.Vector2(2560, 1600),
             _ => new Burntime.Platform.Vector2(1920, 1080)
         };
-        VisualTestRunner runner = new(output, storeMode: args[1], language: captureLanguage);
+        VisualTestRunner runner = new(output, storeMode: args[1], language: captureLanguage,
+            safeAreaReview: iphone);
         try
         {
-            using BurntimeGame game = new(disableShaders: (args[1] == "ipad" || phone),
+            using BurntimeGame game = new(disableShaders: (args[1] is "ipad" or "iphone" || phone),
                 windowSizeOverride: new Burntime.Platform.Vector2(960, 720));
             game.CaptureSize = size;
-            game.EmulateIpadLayout = (args[1] == "ipad" || phone);
-            game.EmulateSmallDeviceUi = phone;
+            game.EmulateIpadLayout = (args[1] is "ipad" or "iphone" || phone);
+            game.EmulateSmallDeviceUi = phone || iphone;
             if (args[1] == "phone-safe-left")
                 game.Resolution.NativeSafeAreaInsets = new(132, 12, 30, 63);
             else if (args[1] == "phone-safe-right")
@@ -169,7 +172,7 @@ internal sealed class VisualTestRunner(string outputDirectory, bool touchOnly = 
             index++;
             Log.Info($"VISUAL SCENARIO: {names[index]}");
             if (storeMode == null) scenes.Open(names[index]);
-            else scenes.OpenStoreCapture(names[index], storeMode == "ipad" ? InputMode.Touch :
+            else scenes.OpenStoreCapture(names[index], storeMode is "ipad" or "iphone" ? InputMode.Touch :
                 storeMode == "macos" ? InputMode.Mouse : InputMode.Gamepad);
             nextScene = false;
             readyFrames = 0;
@@ -252,8 +255,8 @@ internal sealed class VisualTestRunner(string outputDirectory, bool touchOnly = 
                         width, height, safeArea = new { left = game.Resolution.SafeArea.Left, top = game.Resolution.SafeArea.Top, right = game.Resolution.SafeArea.Right, bottom = game.Resolution.SafeArea.Bottom }, nativeInsets = game.Resolution.NativeSafeAreaInsets, city = scenes!.CaptureCityName, day = 42,
                         scenarioDays = names.ToDictionary(
                             name => name, name => name == "01-city" ? 45 : 42),
-                        input = storeMode?.StartsWith("phone", StringComparison.Ordinal) == true ? "mixed" : storeMode == "ipad" ? "touch" : storeMode == "macos" ? "mouse" : "gamepad",
-                        glyphs = storeMode?.StartsWith("phone", StringComparison.Ordinal) == true ? "touch/steam" : storeMode == "ipad" ? "touch" : storeMode == "macos" ? "mouse" : "steam",
+                        input = storeMode?.StartsWith("phone", StringComparison.Ordinal) == true ? "mixed" : storeMode is "ipad" or "iphone" ? "touch" : storeMode == "macos" ? "mouse" : "gamepad",
+                        glyphs = storeMode?.StartsWith("phone", StringComparison.Ordinal) == true ? "touch/steam" : storeMode is "ipad" or "iphone" ? "touch" : storeMode == "macos" ? "mouse" : "steam",
                         renderer = game.OutputFiltering.ToString(), campaign = scenes.StoreCaptureState,
                         captured }, new JsonSerializerOptions { WriteIndented = true }));
             game.Exit();

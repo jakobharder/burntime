@@ -10,8 +10,12 @@ from PIL import Image
 def export(source: Path, destination: Path) -> None:
     manifest = json.loads((source / "manifest.json").read_text())
     names = json.loads((source / "captures.json").read_text())
-    expected = {"ipad": (2752, 2064), "steam": (1920, 1080),
+    expected = {"iphone": (2868, 1320), "ipad": (2752, 2064), "steam": (1920, 1080),
                 "macos": (2560, 1600)}[manifest["mode"]]
+    safe_area = source / "safe-area-errors.json"
+    if manifest["mode"] == "iphone" or safe_area.exists():
+        if json.loads(safe_area.read_text()):
+            raise ValueError("Capture has controls outside the safe screen bounds.")
     if len(names) != 4 or len(set(names)) != 4:
         raise ValueError("Incomplete or duplicate capture scenarios.")
     warnings = [line for line in (source / "resources.log").read_text().splitlines()
