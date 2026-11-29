@@ -126,6 +126,21 @@ turn, including human-controlled player slots. See
 scripts/ai-refactor-check.sh
 ```
 
+Runs 100 turns at Hard difficulty with seed 123 for Modern/Extended, DOS/DOS,
+and Amiga/Amiga. Hashes cover gameplay state and the decision timeline, including
+repeated attack-plan observations; wall-clock performance diagnostics are excluded.
+Verify that timing noise is ignored and gameplay changes remain detectable with:
+
+```sh
+python3 -m unittest discover -s tests/ai-baseline -p 'test_*.py'
+```
+
+The baselines were refreshed on 2026-11-29 after repeat runs at `19c4c1eb`
+matched an isolated `v1.3.2` build. The previous hashes dated from 2026-09-09,
+before subsequent AI/rules changes (including the Amiga water-consumption fix),
+NPC-name changes, and repeated attack-plan reporting. Review those changes and
+repeatability before updating hashes; do not update them solely to silence a failure.
+
 ### Gameplay formulas
 
 ```sh

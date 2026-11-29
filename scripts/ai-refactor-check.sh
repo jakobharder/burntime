@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-expected_modern_hash="a5200e0c79d36ceef0aef21a851cee495c133b65df861dae7548f0c55d450603"
-expected_dos_hash="5a8299af78789977d401cf5b8dabf42317c04d3b5b8f07db37da68cd9746eb48"
-expected_amiga_hash="8a67a89a941c6799edcc92e68660b81fa6d1e6b2a596669c093e44b912bd5c93"
-modern_report="$(mktemp "${TMPDIR:-/tmp}/burntime-ai-modern.XXXXXX")"
-dos_report="$(mktemp "${TMPDIR:-/tmp}/burntime-ai-dos.XXXXXX")"
-amiga_report="$(mktemp "${TMPDIR:-/tmp}/burntime-ai-amiga.XXXXXX")"
-trap 'rm -f "$modern_report" "$dos_report" "$amiga_report"' EXIT
-
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Reviewed 2026-11-29: repeated runs at 19c4c1eb and an isolated v1.3.2 build
+# produced identical reports after removing timing diagnostics.
+expected_modern_hash="4411ce43149f3c1636f8aebcb39b0a122290812daf81e44e0f2be966acb8e2d1"
+expected_dos_hash="982516646c2328f3e861a8a21377788e0ea7b0eb34ee0cd73e7e7dd0e772065b"
+expected_amiga_hash="50cfe06277d0eda85c73ca2455faf4e9e890f7a256f9409396b613abbe8c1a04"
 report_hash() {
+  # Machine speed can change both timing values and whether diagnostic lines
+  # appear. Keep gameplay state, decisions and repeated-attack observations.
   sed -E \
-    -e '/^- Longest turn:/d' \
+    -e '/^Turn processing performance$/,/^$/d' \
     -e '/ took [0-9]+ ms\.$/d' \
     -e '/slow AI turn [0-9]+ ms:/d' \
+    -e '/slow decision planning [0-9]+ ms:/d' \
+    -e '/Trading\.AddCandidates took [0-9]+ ms:/d' \
     "$1" | shasum -a 256 | awk '{print $1}'
 }
 
@@ -43,6 +44,13 @@ check_profile() {
   echo "$profile AI behavior baseline matched: $actual"
 }
 
-check_profile modern extended "$expected_modern_hash" "$modern_report"
-check_profile dos dos "$expected_dos_hash" "$dos_report"
-check_profile amiga amiga "$expected_amiga_hash" "$amiga_report"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  modern_report="$(mktemp "${TMPDIR:-/tmp}/burntime-ai-modern.XXXXXX")"
+  dos_report="$(mktemp "${TMPDIR:-/tmp}/burntime-ai-dos.XXXXXX")"
+  amiga_report="$(mktemp "${TMPDIR:-/tmp}/burntime-ai-amiga.XXXXXX")"
+  trap 'rm -f "$modern_report" "$dos_report" "$amiga_report"' EXIT
+
+  check_profile modern extended "$expected_modern_hash" "$modern_report"
+  check_profile dos dos "$expected_dos_hash" "$dos_report"
+  check_profile amiga amiga "$expected_amiga_hash" "$amiga_report"
+fi
