@@ -2,46 +2,37 @@
 
 ## 1.3 (2026-10-04)
 
-### Unreleased
-
-- Use native Option and Control keycaps and Option+Return fullscreen hints on macOS
-
-### 1.3.3 (2026-11-29)
-
-- Fixed wide tablet HUD controls and input prompts extending outside safe screen bounds
-
-### 1.3.2 (2026-11-25)
-
-- Fixed Android startup and resume initialization
-- Improved mobile performance
-- Improved phone layouts around display cutouts and home indicators
-
-### 1.3.1 (2026-11-24)
-
-- Added Android APK builds and iPhone support
-- Adapted layouts, scaling and tooltips for small screens
-- Added mouse support on iOS
-- Added an in-game privacy policy
-- Ensured unique localized NPC names in Extended mode
-- Fixed human NPCs respawning with mutant portraits
-- Fixed nearby entrance inventory hints in uncontrolled locations
-- Fixed game setup crack layers
-- Fixed reading game resources from read-only app bundles on macOS
-
-## Changes
+### Changes
 
 - Added touch controls and iPad support
-- Improved water source bar to show capacity and reserve above daily
-- Rival camp report with radio is now limited to neighboring locations
-- Info scene now shows camp NPC health when a radio is stored (two radios needed)
-- Rebalanced trader stock (especially radio pieces, clothing)
-- New Village has now dogs and NPCs
 - Added gray and blue as playable colors; including new gray body colors
 - Show name of clicked entrance or NPC
+- Improved water source bar to show capacity and reserve above daily
 - Improved info scene trap tooltip
 - Automatically select traps after camp creation
+- Info scene now shows camp NPC health when a radio is stored (two radios needed)
+- Rival camp report with radio is now limited to neighboring locations
+- Rebalanced trader stock (especially radio pieces, clothing)
+- New Village has now dogs and NPCs
+- 1.3.1: Added Android APK builds and iPhone support
+- 1.3.1: Added mouse support on iOS
+- 1.3.1: Adapted layouts, scaling and tooltips for small screens
+- 1.3.1: Added an in-game privacy policy
+- 1.3.2: Improved mobile performance
+- 1.3.2: Improved phone layouts around display cutouts and home indicators
+- 1.3.3: Use native Option and Control keycaps and Option+Return fullscreen hints on macOS
+
+### Fixes
+
 - Fixed previous game leaking into a new game
 - Fixed cities allowing camp creation
+- 1.3.1: Fixed reading game resources from read-only app bundles on macOS
+- 1.3.1: Ensured unique localized NPC names in Extended mode
+- 1.3.1: Fixed human NPCs respawning with mutant portraits
+- 1.3.1: Fixed nearby entrance inventory hints in uncontrolled locations
+- 1.3.1: Fixed game setup crack layers
+- 1.3.2: Fixed Android startup and resume initialization
+- 1.3.3: Fixed wide tablet HUD controls and input prompts extending outside safe screen bounds
 
 ## 1.2 (2026-09-27)
 
