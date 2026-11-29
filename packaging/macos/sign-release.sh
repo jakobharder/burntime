@@ -90,6 +90,8 @@ if [[ -z "$signing_identity" ]]; then
   signing_identity="$identity_list"
 fi
 
+python3 "$repo_root/scripts/check-release.py" --package "$input_dmg"
+
 work_root="$(mktemp -d "${TMPDIR:-/tmp}/burntime-sign.XXXXXX")"
 mount_point="$work_root/mount"
 app_path="$work_root/Burntime.app"
@@ -135,6 +137,7 @@ codesign --verify --deep --strict --verbose=2 "$app_path"
 if [[ "$notarize" == true ]]; then
   echo "Submitting Burntime.app to Apple using keychain profile: $notary_profile"
   ditto -c -k --keepParent "$app_path" "$work_root/Burntime-notarization.zip"
+  python3 "$repo_root/scripts/check-release.py" --package "$work_root/Burntime-notarization.zip" --summary "$release_root/mac-app-notary.release-check.json"
   xcrun notarytool submit "$work_root/Burntime-notarization.zip" \
     --keychain-profile "$notary_profile" \
     --wait
@@ -153,6 +156,7 @@ hdiutil verify "$temporary_dmg" >/dev/null
 
 if [[ "$notarize" == true ]]; then
   echo "Submitting signed DMG to Apple using keychain profile: $notary_profile"
+  python3 "$repo_root/scripts/check-release.py" --package "$temporary_dmg" --summary "$release_root/mac-dmg-notary.release-check.json"
   xcrun notarytool submit "$temporary_dmg" \
     --keychain-profile "$notary_profile" \
     --wait
@@ -161,6 +165,8 @@ if [[ "$notarize" == true ]]; then
 fi
 
 mv "$temporary_dmg" "$output_dmg"
+
+python3 "$repo_root/scripts/check-release.py" --package "$output_dmg"
 
 echo "Created $output_dmg"
 if [[ "$notarize" == false ]]; then

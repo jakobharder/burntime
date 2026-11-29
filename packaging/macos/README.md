@@ -51,3 +51,10 @@ DMGs remain untouched.
 
 The command uses the `burntime` notarytool keychain profile by default. Set
 `MACOS_NOTARY_PROFILE` to use another profile.
+
+## Release checks
+
+Packaging checks the source changelog before building and the embedded notes in
+the finished DMG. Signing and notarization validate the actual input and submitted
+packages as well. For Mac App Store PKG validation and delivery, use the
+[checked Apple upload workflow](../apple/README.md).

@@ -19,6 +19,16 @@ Fill in `packaging/steam/local.conf` with the three depot IDs, Steam account
 name, and the absolute path to `tools/ContentBuilder`. The file is ignored by
 Git. Never put a password, Steam Guard code, or SteamCMD login token in it.
 
+## Release checks
+
+Before staging or contacting SteamCMD, the uploader inspects the embedded changelog
+in each actual Windows ZIP, Linux tar.gz, and signed Mac DMG. An `Unreleased` label,
+missing resource, or notes differing from the checkout stop delivery, including
+`--prepare-only` and `--dry-run`. Each archive gets an adjacent `.release-check.json`
+with its hash, actual version/build metadata, full bundled notes, and checkout commit.
+Use the same release checkout that built the archives. See
+[the release-check documentation](../apple/README.md).
+
 ## Prepare and upload
 
 Using the artifacts from GitHub Actions is recommended because each executable

@@ -43,8 +43,10 @@ The signer also accepts a downloaded release tag. It validates the profile and
 signatures, then creates `Burntime-iPad-arm64-signed.ipa` beside the ZIP.
 Neither script overwrites existing outputs.
 
-Upload the IPA through Apple's Transporter, then configure TestFlight in
-App Store Connect. Local signing does not confirm Apple upload or review acceptance.
+Deliver the signed IPA through the [checked Apple upload workflow](../apple/README.md),
+then configure TestFlight in App Store Connect. The final package must pass embedded
+changelog validation before upload. Local signing does not confirm Apple upload or
+review acceptance.
 
 ## Development device
 

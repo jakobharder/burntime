@@ -199,3 +199,10 @@ UI hints off (`classic-no-hints`) using
 real graphics and resource loading. It writes actual images and an HTML diff
 report on every run. Use `scripts/visual-accept.sh` to promote reviewed images.
 See [visual test setup and baseline workflow](../tests/visual/README.md).
+
+## Release validation
+
+`python3 scripts/check-release.py` blocks unfinished release notes before packaging.
+`python3 scripts/check-release.py --package PACKAGE` inspects the embedded notes
+in the actual package and writes a release summary. See
+[Apple delivery and release checks](../packaging/apple/README.md).

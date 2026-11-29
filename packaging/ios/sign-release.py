@@ -19,6 +19,8 @@ def sign_release(source, identity, profile_path):
     output = source.with_name("Burntime-iPad-arm64-signed.ipa")
     if output.exists():
         raise ValueError(f"Refusing to overwrite {output}")
+    checker = Path(__file__).resolve().parents[2] / "scripts/check-release.py"
+    run(sys.executable, str(checker), "--package", str(source))
     profile = plistlib.loads(subprocess.check_output(
         ["security", "cms", "-D", "-i", str(profile_path)]))
     if profile["ExpirationDate"] <= datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None):
@@ -77,6 +79,7 @@ def sign_release(source, identity, profile_path):
         # Exclusive creation protects existing release outputs even if another signer runs.
         with output.open("xb") as target, staged.open("rb") as signed:
             shutil.copyfileobj(signed, target)
+    run(sys.executable, str(checker), "--package", str(output))
     print(f"Created {output}\nBundle ID: {bundle_id}\nProfile: {profile['Name']}")
     print("For TestFlight/App Store, use an Apple Distribution identity and App Store profile, then upload with Transporter.")
 

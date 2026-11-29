@@ -1,0 +1,35 @@
+name: Release checks
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/check-release.py"
+      - "scripts/release-resource-reader/**"
+      - "tests/release/**"
+      - "packaging/**"
+      - ".github/workflows/release*.yml"
+      - "global.json"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/check-release.py"
+      - "scripts/release-resource-reader/**"
+      - "tests/release/**"
+      - "packaging/**"
+      - ".github/workflows/release*.yml"
+      - "global.json"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Test release gates against real embedded resources and packages
+        run: python3 -m unittest discover -s tests/release -p 'test_*.py'

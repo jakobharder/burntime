@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+python3 "$repo_root/scripts/check-release.py"
 cd "$repo_root"
 output="${IOS_OUTPUT_DIRECTORY:-$repo_root/artifacts/ios-arm64}"
 mkdir -p "$output"
@@ -42,4 +43,5 @@ git rev-parse HEAD > "$work_root/commit.txt"
 (cd "$work_root" && ditto -c -k --sequesterRsrc . "$asset")
 unzip -tq "$asset" >/dev/null
 shasum -a 256 "$asset" > "$asset.sha256"
+python3 "$repo_root/scripts/check-release.py" --package "$asset"
 echo "Created unsigned iPad app: $asset"

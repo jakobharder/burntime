@@ -6,7 +6,20 @@ on:
       - "v*"
 
 jobs:
+  release-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Check release notes and test package validator
+        run: |
+          python3 scripts/check-release.py
+          python3 -m unittest discover -s tests/release -p 'test_*.py'
+
   windows:
+    needs: release-check
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,13 +87,19 @@ jobs:
           rm ./bin/Release/win-x64/publish/*.pdb
           tar -caf burntime-${{ github.ref_name }}.zip -C ./bin/Release/win-x64/publish *
 
+      - name: Check embedded release notes in Windows archive
+        run: python scripts/check-release.py --package "burntime-${{ github.ref_name }}.zip"
+
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release
-          path: burntime-${{ github.ref_name }}.zip
+          path: |
+            burntime-${{ github.ref_name }}.zip
+            burntime-${{ github.ref_name }}.zip.release-check.json
           if-no-files-found: error
 
   macos:
+    needs: release-check
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -97,10 +116,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: macos-release
-          path: artifacts/macos-arm64/Burntime-macOS-arm64.dmg
+          path: |
+            artifacts/macos-arm64/Burntime-macOS-arm64.dmg
+            artifacts/macos-arm64/Burntime-macOS-arm64.dmg.release-check.json
           if-no-files-found: error
 
   linux:
+    needs: release-check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -164,13 +186,19 @@ jobs:
       - name: Package
         run: tar -czf burntime-${{ github.ref_name }}-linux-x64.tar.gz -C bin/Release/linux-x64/publish .
 
+      - name: Check embedded release notes in Linux archive
+        run: python3 scripts/check-release.py --package "burntime-${{ github.ref_name }}-linux-x64.tar.gz"
+
       - uses: actions/upload-artifact@v4
         with:
           name: linux-release
-          path: burntime-${{ github.ref_name }}-linux-x64.tar.gz
+          path: |
+            burntime-${{ github.ref_name }}-linux-x64.tar.gz
+            burntime-${{ github.ref_name }}-linux-x64.tar.gz.release-check.json
           if-no-files-found: error
 
   android:
+    needs: release-check
     uses: ./.github/workflows/android.yml
     secrets:
       ANDROID_SIGNING_KEYSTORE_BASE64: ${{ secrets.ANDROID_SIGNING_KEYSTORE_BASE64 }}

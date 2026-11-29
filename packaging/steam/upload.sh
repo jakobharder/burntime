@@ -171,6 +171,12 @@ if [[ "$include_macos" == true ]]; then
   fi
 fi
 
+python3 "$repo_root/scripts/check-release.py" --package "$windows_archive"
+python3 "$repo_root/scripts/check-release.py" --package "$linux_archive"
+if [[ "$include_macos" == true ]]; then
+  python3 "$repo_root/scripts/check-release.py" --package "$macos_source"
+fi
+
 staging_root="$content_builder/content/burntime-$app_id"
 scripts_root="$content_builder/scripts/burntime-$app_id"
 output_root="$content_builder/output/burntime-$app_id"

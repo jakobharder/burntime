@@ -2,6 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+python3 "$repo_root/scripts/check-release.py"
 architecture="${1:-arm64}"
 configuration="${CONFIGURATION:-Release}"
 runtime="osx-$architecture"
@@ -117,4 +118,5 @@ if [[ "$signing_identity" != "-" ]]; then
 fi
 
 codesign --verify --deep --strict --verbose=2 "$app_path"
+python3 "$repo_root/scripts/check-release.py" --package "$dmg_path"
 echo "Created $dmg_path"
