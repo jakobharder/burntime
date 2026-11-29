@@ -55,7 +55,7 @@ internal sealed class VisualTestRunner(string outputDirectory, bool touchOnly = 
         var size = args[1] switch
         {
             "phone" or "phone-safe-left" or "phone-safe-right" => new Burntime.Platform.Vector2(2340, 1080),
-            "iphone" => new Burntime.Platform.Vector2(2868, 1320),
+            "iphone" => new Burntime.Platform.Vector2(2622, 1206),
             "ipad" => new Burntime.Platform.Vector2(2752, 2064),
             "macos" => new Burntime.Platform.Vector2(2560, 1600),
             _ => new Burntime.Platform.Vector2(1920, 1080)

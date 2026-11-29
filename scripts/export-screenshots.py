@@ -10,7 +10,7 @@ from PIL import Image
 def export(source: Path, destination: Path) -> None:
     manifest = json.loads((source / "manifest.json").read_text())
     names = json.loads((source / "captures.json").read_text())
-    expected = {"iphone": (2868, 1320), "ipad": (2752, 2064), "steam": (1920, 1080),
+    expected = {"iphone": (2622, 1206), "ipad": (2752, 2064), "steam": (1920, 1080),
                 "macos": (2560, 1600)}[manifest["mode"]]
     safe_area = source / "safe-area-errors.json"
     if manifest["mode"] == "iphone" or safe_area.exists():

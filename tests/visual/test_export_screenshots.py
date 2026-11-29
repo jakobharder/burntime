@@ -13,7 +13,7 @@ spec.loader.exec_module(exporter)
 
 
 class ScreenshotExportTests(unittest.TestCase):
-    def fixture(self, root, size=(2868, 1320), safe_errors=None):
+    def fixture(self, root, size=(2622, 1206), safe_errors=None):
         source = root / "raw"
         source.mkdir()
         names = ["01-city", "02-sana", "03-world-map", "04-trader"]
@@ -36,14 +36,14 @@ class ScreenshotExportTests(unittest.TestCase):
             self.assertEqual(4, len(files))
             for name in files:
                 with Image.open(output / name) as image:
-                    self.assertEqual((2868, 1320), image.size)
+                    self.assertEqual((2622, 1206), image.size)
                     self.assertEqual("RGB", image.mode)
                 self.assertTrue((source / Path(name).with_suffix(".png")).exists())
             with self.assertRaises(ValueError):
                 exporter.export(source, output)
 
     def test_iphone_rejects_portrait_or_diagnostic_dimensions(self):
-        for size in [(1320, 2868), (2340, 1080)]:
+        for size in [(1206, 2622), (2340, 1080), (2868, 1320)]:
             with self.subTest(size=size), tempfile.TemporaryDirectory() as folder:
                 root = Path(folder)
                 source = self.fixture(root, size=size)

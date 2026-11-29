@@ -27,7 +27,8 @@ scripts/capture-screenshots.sh all artifacts/screenshots/german-review de
 
 This runs the macOS/desktop MonoGame renderer and requires a graphical desktop.
 It does not require a simulator, attached controller, Steam client, or a player save.
-iPhone uses 2868x1320 landscape with the compact phone layout and touch prompts.
+iPhone uses 2622x1206 landscape for App Store Connect's 6.1"/6.3" screenshot slot,
+with the compact phone layout and touch prompts.
 iPad uses 2752x2064 landscape, touch prompts, and the iOS shader-free output path.
 The iPhone preset also checks that visible controls stay within safe screen bounds.
 Steam uses 1920x1080, gamepad prompts, and forced Steam controller glyphs.
