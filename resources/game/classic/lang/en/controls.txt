@@ -24,3 +24,6 @@ Menu
 View
 D-pad
 Stick
+Option
+Control
+Return

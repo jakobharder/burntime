@@ -19,7 +19,7 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
     [
         "menu", "setup-versus-original", "setup-credits", "options", "map", "manual", "location", "inventory", "room",
         "trader", "doctor", "pub", "restaurant", "info", "statistics",
-        "church", "map-return", "construction-undiscovered", "construction-discovered", "mouse-location-hints", "setup-privacy", "options-privacy"
+        "church", "map-return", "construction-undiscovered", "construction-discovered", "mouse-location-hints", "setup-privacy", "options-privacy", "keyboard-modifiers"
     ];
 
     public static readonly string[] TouchNames =
@@ -42,6 +42,8 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
     ];
 
     Action? pendingCaptureAction;
+    Window? keyboardPreview;
+    Scene? keyboardPreviewScene;
 
     public bool RunPendingCaptureAction()
     {
@@ -510,6 +512,12 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
 
     public void Open(string name)
     {
+        if (keyboardPreview != null)
+        {
+            keyboardPreviewScene!.Windows -= keyboardPreview;
+            keyboardPreview = null;
+            keyboardPreviewScene = null;
+        }
         pendingCaptureAction = null;
         // Fixtures switch scenes directly; dismiss dialogs through their normal
         // hide path so a modal from an earlier scene cannot intercept later input.
@@ -593,6 +601,18 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
                 ReadPrivate<ManualWindow>(privacyScene, name == "setup-privacy" ? "_setupNotes" : "_privacyWindow").OpenPrivacyPolicy();
                 break;
             case "menu": app.SetScene("MenuScene"); break;
+            case "keyboard-modifiers":
+                app.SetScene("MenuScene");
+                app.Process(0);
+                keyboardPreviewScene = ReadPrivate<Scene>(app.SceneManager, "activeScene");
+                keyboardPreview = new KeyboardModifierPreview(app)
+                {
+                    Size = new Vector2(280, 120),
+                    Position = (keyboardPreviewScene.Size - new Vector2(280, 120)) / 2,
+                    Layer = 100
+                };
+                keyboardPreviewScene.Windows += keyboardPreview;
+                break;
             case "menu-edge-top":
             case "menu-edge-bottom":
                 Open("map");
@@ -1057,5 +1077,33 @@ public sealed class VisualTestScenes(BurntimeClassic app, string bossName = "Vis
         app.SceneManager.QueueTouchGesture(new(TouchGestureKind.Drag, origin,
             origin + delta, delta, touchTestTime += 1), app.SceneManager.TouchInputContext);
         app.Process(.2f);
+    }
+}
+
+// Render both platforms in one fixture so either host verifies both atlases.
+internal sealed class KeyboardModifierPreview : Window
+{
+    readonly GuiFont font = new(BurntimeClassic.FontName, PixelColor.White);
+    readonly InputControlLabelRenderer mac;
+    readonly InputControlLabelRenderer other;
+    readonly InputControlLabel controls = new(new InputControlPart(KeyboardGlyph.Ctrl),
+        new InputControlPart(KeyboardGlyph.Alt), new InputControlPart(KeyboardGlyph.Shift),
+        new InputControlPart(KeyboardGlyph.Enter));
+
+    internal KeyboardModifierPreview(Burntime.Framework.Module app) : base(app)
+    {
+        mac = new(app, font, useMacKeys: true);
+        other = new(app, font, useMacKeys: false);
+    }
+
+    public override void OnRender(Burntime.Platform.Graphics.RenderTarget target)
+    {
+        target.RenderRect(Vector2.Zero, Size, PixelColor.Black);
+        target.Layer++;
+        font.DrawText(target, new Vector2(12, 10), "macOS: Control / Option / Shift / Return");
+        mac.Draw(target, new Vector2(12, 30), controls);
+        font.DrawText(target, new Vector2(12, 55), "Windows/Linux: Ctrl / Alt / Shift / Enter");
+        other.Draw(target, new Vector2(12, 75), controls);
+        font.DrawText(target, new Vector2(12, 100), KeyboardPlatformDisplay.FullscreenShortcut(mac: true));
     }
 }

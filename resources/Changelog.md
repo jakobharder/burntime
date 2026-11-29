@@ -2,6 +2,10 @@
 
 ## 1.3 (2026-10-04)
 
+### Unreleased
+
+- Use native Option and Control keycaps and Option+Return fullscreen hints on macOS
+
 ### 1.3.3 (2026-11-29)
 
 - Fixed wide tablet HUD controls and input prompts extending outside safe screen bounds

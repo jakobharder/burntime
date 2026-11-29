@@ -213,7 +213,8 @@ internal class OptionsSettingsPage : Container
         if (_fullscreenToggle.IsHover || _fullscreenToggle.IsKeyboardSelected)
         {
             _hintText.Text = OperatingSystem.IsMacOS()
-                ? "@newburn?57"
+                ? app.ResourceManager.GetString("newburn", 57).Replace("{shortcut}",
+                    KeyboardPlatformDisplay.FullscreenShortcut(mac: true))
                 : "@newburn?23";
         }
         else if (_newgfxToggle.IsHover || _newgfxToggle.IsKeyboardSelected)

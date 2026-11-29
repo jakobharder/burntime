@@ -100,6 +100,9 @@ has already composited translucent UI, so PNG viewers must not blend it a second
 `source/Burntime.Remaster/VisualTestScenes.cs` contains the ordered, deliberately
 fixture list: menu in keyboard mode, the setup comparison and credits pages, options, world map, field manual, location, inventory, room, trader,
 doctor, pub, restaurant, information, statistics, church, and return to the map.
+The `keyboard-modifiers` fixture renders Mac Control/Option and Windows/Linux
+Ctrl/Alt side by side with explicitly selected atlases. Both platform variants
+are therefore checked on every host, including the native and xBR2 glyph sizes.
 Both world-map fixtures press Left once after activation to select a neighboring
 camp and display travel time. Options opens the settings page. Doctor offers a snake with patient health at 30, pub offers an empty
 bottle, and restaurant offers a knife using normal navigation and Space/Enter

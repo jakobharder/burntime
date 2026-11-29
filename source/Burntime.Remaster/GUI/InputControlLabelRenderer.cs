@@ -40,7 +40,7 @@ sealed class InputControlLabelRenderer
 
     public InputControlLabelRenderer(Module app, GuiFont font, bool brackets = true,
         PixelColor? glyphTint = null, bool bracketTextControls = true,
-        float glyphVerticalOffset = 0.5f)
+        float glyphVerticalOffset = 0.5f, bool? useMacKeys = null)
     {
         _app = app;
         _font = font;
@@ -59,7 +59,7 @@ sealed class InputControlLabelRenderer
         }
         for (int i = 0; i < _keyboardGlyphs.Length; i++)
             _keyboardGlyphs[i] =
-                $"pngsheet@gfx/ui/input_glyphs_keyboard.png?{i}?{GlyphSourceSize}x{GlyphSourceSize}";
+                KeyboardPlatformDisplay.GlyphResource(i, useMacKeys ?? KeyboardPlatformDisplay.UsesMacKeys);
         for (int i = 0; i < _touchGlyphs.Length; i++)
             _touchGlyphs[i] =
                 $"pngsheet@gfx/ui/touch_glyphs.png?{i}?{GlyphSourceSize}x{GlyphSourceSize}";

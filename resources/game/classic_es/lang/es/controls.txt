@@ -24,3 +24,6 @@ Menú
 Vista
 Cruceta
 Stick
+Option
+Control
+Return

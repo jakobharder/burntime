@@ -24,3 +24,6 @@ Menü
 Ansicht
 D-Pad
 Stick
+Option
+Control
+Return

@@ -7,6 +7,7 @@ font-highres.txt=font-highres-xbr2.txt
 [input_glyphs]
 sprite_scale=1x1
 pngsheet@gfx/ui/input_glyphs_keyboard.png=pngsheet@gfx/ui/input_glyphs_keyboard2x.png?{0}?44x44
+pngsheet@gfx/ui/input_glyphs_mac.png=pngsheet@gfx/ui/input_glyphs_mac2x.png?{0}?44x44
 pngsheet@gfx/ui/input_glyphs_xbox.png=pngsheet@gfx/ui/input_glyphs_xbox2x.png?{0}?44x44
 pngsheet@gfx/ui/input_glyphs_playstation.png=pngsheet@gfx/ui/input_glyphs_playstation2x.png?{0}?44x44
 pngsheet@gfx/ui/input_glyphs_steam.png=pngsheet@gfx/ui/input_glyphs_steam2x.png?{0}?44x44

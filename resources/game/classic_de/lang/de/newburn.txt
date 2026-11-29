@@ -55,7 +55,7 @@ um dort reinzukommen.}
 |D - Tag |J - |C
 Skalierung SCHARF
 Skalierung WEICH
-mit Alt+Enter wechseln
+mit {shortcut} wechseln
 Karte STILLE
 Karte MUSIK WEITER
 Karte ZUFALLSMUSIK

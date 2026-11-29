@@ -77,7 +77,8 @@ static class InputControlDisplay
     const int Menu = 22;
     const int View = 23;
     public static string Localized(Module app, int index) =>
-        app.ResourceManager.GetString("controls", index);
+        app.ResourceManager.GetString("controls",
+            KeyboardPlatformDisplay.TextIndex(index, KeyboardPlatformDisplay.UsesMacKeys));
 
     public static InputControlLabel ResolvePattern(Module app, InputMode inputMode,
         InputPattern pattern)
@@ -399,6 +400,9 @@ static class InputControlDisplay
                 SystemKey.Down => Localized(app, Down),
                 SystemKey.Left => Localized(app, Left),
                 SystemKey.Right => Localized(app, Right),
+                SystemKey.Alt => Localized(app, Alt),
+                SystemKey.Ctrl => KeyboardPlatformDisplay.UsesMacKeys
+                    ? Localized(app, 27) : "Ctrl",
                 _ => key.VirtualKey.ToString()
             }
             : key.Character switch

@@ -30,7 +30,7 @@
 | `LocationInfo` | R | D-pad right | Maps |
 | `NextTurn` | Hold T | Hold D-pad down | Maps |
 | `ToggleInteractionMode` | C | — | Maps |
-| `ShowEntrances` | Hold Alt | Hold Left Trigger | Maps |
+| `ShowEntrances` | Hold Alt (Option on macOS) | Hold Left Trigger | Maps |
 | `LeftArea` | Shift+Left | Left shoulder | Previous character/page |
 | `RightArea` | Shift+Right | Right shoulder | Next character/page |
 | `PreviousTarget` | Shift+Tab | — | Previous nearby target |

@@ -55,7 +55,7 @@ to get in there.}
 |D - day |J - |C
 Scaling SHARP
 Scaling SMOOTH
-toggle with Alt+Enter
+toggle with {shortcut}
 Map Music NONE
 Map Music KEEP
 Map Music LIST

@@ -141,7 +141,7 @@ internal class LanguageScene : Scene
 
         var center = app.Engine.Resolution.Game / 2;
 
-        string shortcut = OperatingSystem.IsMacOS() ? "Alt+Enter" : "F11";
+        string shortcut = KeyboardPlatformDisplay.FullscreenShortcut(KeyboardPlatformDisplay.UsesMacKeys);
         _hintFont.DrawText(target, center + new Vector2(0, 20), _selectedLanguage == 0
             ? $"Tipp: drücke {shortcut} für Vollbild"
             : $"Hint: use {shortcut} for fullscreen",

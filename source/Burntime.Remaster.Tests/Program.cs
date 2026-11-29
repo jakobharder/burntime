@@ -64,6 +64,7 @@ static class Program
         Run("rule registry", GameDefinitionsTests.RuleRegistryCases());
         Run("manual text layout", ManualTextLayoutTests.Cases());
         Run("setup patch notes", SetupPatchNotesTests.Cases());
+        Run("platform keyboard labels", KeyboardPlatformDisplayTests.Cases());
         Run("resolution scaling", ResolutionTests.ResolutionCases());
         Run("touch gestures", TouchGestureTests.Cases());
         Run("small-screen trader actions", TraderLayoutTests.Cases());
