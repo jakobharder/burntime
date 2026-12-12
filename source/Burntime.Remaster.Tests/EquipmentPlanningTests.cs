@@ -136,6 +136,17 @@ static class EquipmentPlanningTests
             }
             return 0;
         });
+        yield return Int("AI recognizes the protective suit in reserve", 0, () =>
+        {
+            var manager = new Burntime.Framework.States.StateManager(null!);
+            var pool = manager.Create<Burntime.Remaster.AI.AiItemPool>();
+            Equal(true, pool.Insert(TestItem(manager, "item_protective_suit")), "suit accepted");
+            Equal(true, pool.HasGasMask(), "available for gas");
+            Equal(true, pool.HasProtectionSuit(), "available for radiation");
+            Equal("item_protective_suit", pool.GetProtectionSuit().ID, "suit retrieved");
+            Equal(false, pool.HasGasMask(), "single suit consumed");
+            return 0;
+        });
         yield return Int("clothing reserve can pass equipment down without generation", 0, () =>
         {
             var manager = new Burntime.Framework.States.StateManager(null!);

@@ -16,7 +16,7 @@ namespace Burntime.Remaster.AI
 
         static readonly string[] ItemTypeFilter = new string[] { 
             "item_knife", "item_axe", "item_pitchfork", "item_loaded_rifle", 
-            "item_loaded_pistol", "item_gas_mask", "item_protection_suit", 
+            "item_loaded_pistol", "item_gas_mask", "item_protective_suit",
             "item_paper_helmet", "item_rat_trap", "item_snake_trap", "item_trap" };
 
         // Inputs for recipes the strategic AI currently knows how to use. Construction
@@ -279,7 +279,7 @@ namespace Burntime.Remaster.AI
         /// <returns>gas protection item or null</returns>
         public Item GetGasMask()
         {
-            PoolItem item = FindPoolItem("item_gas_mask", "item_paper_helmet", "item_protection_suit");
+            PoolItem item = FindPoolItem("item_gas_mask", "item_paper_helmet", "item_protective_suit");
             if (item != null)
                 return Take(item);
             return null;
@@ -292,7 +292,7 @@ namespace Burntime.Remaster.AI
         /// <returns>radiation protection item or null</returns>
         public Item GetProtectionSuit()
         {
-            PoolItem item = FindPoolItem("item_protection_suit", "item_paper_helmet");
+            PoolItem item = FindPoolItem("item_protective_suit", "item_paper_helmet");
             if (item != null)
                 return Take(item);
             return null;
@@ -394,13 +394,13 @@ namespace Burntime.Remaster.AI
 
         public Item GetBestGeneralProtection()
         {
-            PoolItem item = FindPoolItem("item_protection_suit", "item_gas_mask", "item_paper_helmet");
+            PoolItem item = FindPoolItem("item_protective_suit", "item_gas_mask", "item_paper_helmet");
             return item != null ? Take(item) : null;
         }
 
         public Item TakeLeastProtection()
         {
-            PoolItem item = FindPoolItem("item_paper_helmet", "item_gas_mask", "item_protection_suit");
+            PoolItem item = FindPoolItem("item_paper_helmet", "item_gas_mask", "item_protective_suit");
             return item != null ? Take(item) : null;
         }
 
@@ -491,7 +491,7 @@ namespace Burntime.Remaster.AI
         /// <returns>true if gas mask is available</returns>
         public bool HasGasMask()
         {
-            PoolItem item = FindPoolItem("item_gas_mask", "item_protection_suit", "item_paper_helmet");
+            PoolItem item = FindPoolItem("item_gas_mask", "item_protective_suit", "item_paper_helmet");
             if (item != null)
                 return true;
             return false;
@@ -503,7 +503,7 @@ namespace Burntime.Remaster.AI
         /// <returns>true if radiation protection is available</returns>
         public bool HasProtectionSuit()
         {
-            PoolItem item = FindPoolItem("item_protection_suit", "item_paper_helmet");
+            PoolItem item = FindPoolItem("item_protective_suit", "item_paper_helmet");
             if (item != null)
                 return true;
             return false;

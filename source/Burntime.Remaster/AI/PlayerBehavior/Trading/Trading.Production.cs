@@ -38,7 +38,7 @@ internal static partial class Trading
                 new[] { "item_spare_parts", "item_iron_pipe", "item_rags", "item_hose" }, 55 + pumpValue);
         }
 
-        ItemType protectiveSuit = state.RootGame.ItemTypes["item_protection_suit"];
+        ItemType protectiveSuit = state.RootGame.ItemTypes["item_protective_suit"];
         if (NeedsDangerProtection(state, protectiveSuit))
             yield return new("item_protective_suit",
                 new[] { "item_gas_mask", "item_gloves", "item_protective_overall", "item_boots" }, 50);
