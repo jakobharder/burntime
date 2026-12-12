@@ -35,6 +35,7 @@
 - 1.3.3: Fixed wide tablet HUD controls and input prompts extending outside safe screen bounds
 - 1.3.3: Fixed missed key presses and scrolling, a crash when closing menus and unintended clicks after switching windows
 - 1.3.3: Fixed the Remaster AI overlooking protective suits when planning construction and equipping characters from its reserve
+- 1.3.3: Fixed items disappearing when reclaiming goods set aside at a trader or leaving them there after a trade
 
 ## 1.2 (2026-09-27)
 

@@ -31,6 +31,7 @@ class TraderScene : Scene
     ExchangeWindow exchangeTop;
     ExchangeWindow exchangeBottom;
     ItemGridWindow temporarySpace;
+    readonly Dictionary<Item, Character> temporaryOwners = new();
     readonly ItemGridTooltip itemTooltip;
     KeyboardArea keyboardArea;
     Vector2? keyboardMousePosition;
@@ -329,6 +330,7 @@ class TraderScene : Scene
         exchangeBottom.ExchangeResult = ExchangeResult.None;
 
         temporarySpace.Clear();
+        temporaryOwners.Clear();
 
         side = InventorySide.None;
         horizontalSwipeOrigin = null;
@@ -391,11 +393,28 @@ class TraderScene : Scene
         exchangeTop.Grid.Clear();
         exchangeBottom.Grid.Clear();
 
+        // Give each owner first claim on their own slots before sharing spare capacity.
+        foreach (var (item, owner) in temporaryOwners)
+            if (owner.Items.Add(item))
+                temporarySpace.Remove(item);
+        temporaryOwners.Clear();
+
+        if (temporarySpace.Count > 0)
+        {
+            var player = ((BurntimeClassic)app).Game.World.ActivePlayerObj;
+            player.Party.MoveItems(temporarySpace);
+            // A completed deal can fill the slots freed by putting goods aside.
+            foreach (Item item in temporarySpace)
+                player.Location.Items.DropAt(item, player.Character.Position);
+            temporarySpace.Clear();
+        }
         app.SceneManager.PreviousScene();
     }
 
     void OnButtonAccept()
     {
+        // A storage transfer can change capacity without changing either offer.
+        exchangeTop.ExchangeResult = CheckTrade();
         if (exchangeTop.ExchangeResult == ExchangeResult.Ng)
             return;
 
@@ -655,8 +674,6 @@ class TraderScene : Scene
         Item? focusedItem = source.FocusedItem;
         if (focusedItem == null || source != inventory.Grid)
             return false;
-        if (app.LastInputMode != InputMode.Mouse)
-            return true;
         return !exchangeBottom.Grid.Contains(focusedItem) &&
             temporarySpace.Count < temporarySpace.MaxCount;
     }
@@ -674,18 +691,16 @@ class TraderScene : Scene
 
     void OnRightClickItemInventory(Framework.States.StateObject state)
     {
-        if (temporarySpace.MaxCount - temporarySpace.Count <= 0)
-            return;
-
-        Item item = state as Item;
-        if (exchangeBottom.Grid.Contains(item))
+        if (state is not Item item || exchangeBottom.Grid.Contains(item) ||
+            !inventory.ActiveCharacter.Items.Contains(item) || !temporarySpace.Add(item))
             return;
         Vector2? previousPosition = inventory.Grid.Count == 1
             ? inventory.Grid.FocusPosition
             : null;
+        temporaryOwners.Add(item, inventory.ActiveCharacter);
         inventory.ActiveCharacter.Items.Remove(item);
         inventory.OnSelectPage();
-        temporarySpace.Add(item);
+        exchangeTop.ExchangeResult = CheckTrade();
         if (previousPosition.HasValue)
             OnFocusEmptied(inventory.Grid, previousPosition.Value);
         EnsureKeyboardArea();
@@ -708,13 +723,14 @@ class TraderScene : Scene
 
     void OnClickTemporarySpace(Framework.States.StateObject state)
     {
-        if (inventory.Grid.MaxCount - inventory.Grid.Count <= 0)
+        if (state is not Item item || !temporaryOwners.ContainsKey(item) ||
+            !inventory.ActiveCharacter.Items.Add(item))
             return;
 
-        Item item = state as Item;
-        inventory.ActiveCharacter.Items.Add(item);
+        temporaryOwners.Remove(item);
         inventory.OnSelectPage();
         temporarySpace.Remove(item);
+        exchangeTop.ExchangeResult = CheckTrade();
         EnsureKeyboardArea();
     }
 

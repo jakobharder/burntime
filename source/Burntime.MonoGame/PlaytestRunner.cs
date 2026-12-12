@@ -52,7 +52,9 @@ sealed class PlaytestRunner(string output, string? fixture) : IVisualTestRunner
             app.Process(0);
             if (fixture != null)
             {
-                new VisualTestScenes(app).Open(fixture);
+                var scenes = new VisualTestScenes(app);
+                if (fixture == "trader") scenes.Open("location");
+                scenes.Open(fixture);
                 app.RenderMouse = true;
             }
             session = new(app);

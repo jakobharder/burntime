@@ -1,5 +1,6 @@
 """Rendered smoke test. Run with python3 scripts/playtest-test.py."""
 from contextlib import contextmanager
+from collections import Counter
 import json
 from pathlib import Path
 import subprocess
@@ -58,9 +59,35 @@ with session() as send:
     image = Path(send('screenshot')['screenshot'])
     assert image.read_bytes().startswith(b'\x89PNG')
 
+def slot(view, group, item):
+    return next(t['id'] for t in view['controls'] if t['id'].startswith(group + '.') and t['text'] == item)
+
+
 with session('trader') as send:
     shop = send()
     assert shop['scene'] == 'TraderScene'
     item = next(t for t in shop['controls'] if t['id'].startswith('inventory.grid.'))
     offer = send('click ' + item['id'])
     assert any(t['id'].startswith('exchangeBottom.') and t['text'] == item['text'] for t in offer['controls']), offer
+    stored = send('right ' + slot(offer, 'inventory', 'item_bottle'))
+    assert 'item_bottle' not in stored['player']['items']
+    left = send('pad B')
+    assert Counter(left['player']['items']) == Counter(shop['player']['items'])
+
+with session('trader') as send:
+    send()
+    send('give item_full_canteen')
+    full = send('give item_trap')['player']['items']
+    send('right item_snake')
+    send('click item_trap')
+    offer = send('click item_rags')
+    send('click ' + slot(offer, 'inventoryTrader', 'item_bottle'))
+    send('click ' + slot(offer, 'temporarySpace', 'item_snake'))
+    # Taking the snake back invalidates a previously acceptable two-for-one deal.
+    assert Counter(send('press Action')['player']['items']) == Counter(full)
+    send('right item_snake')
+    bought = send('press Action')['player']['items']
+    assert Counter(bought + ['item_snake', 'item_trap']) == Counter(full + ['item_rags', 'item_bottle'])
+    assert send('key Escape')['scene'] == 'LocationScene'
+    ground = send('press Inventory')
+    assert any(t['text'] == 'item_snake' for t in ground['controls']), ground
