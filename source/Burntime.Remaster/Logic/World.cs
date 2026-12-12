@@ -92,48 +92,50 @@ namespace Burntime.Remaster.Logic
             TurnTraders(Traders);
             TurnLocations(Locations);
 
-            for (int i = 0; i < Players.Count; i++)
+            foreach (Player player in Players)
             {
-                if (!Players[i].IsDead)
+                if (player.IsDead)
                 {
-                    if (Players[i].Character.IsDead)
-                    {
-                        for (int j = 0; j < Locations.Count; j++)
-                        {
-                            if (Locations[j].Player == Players[i])
-                            {
-                                var list = Locations[j].CampNPC;
-                                foreach (Character ch in list)
-                                    ch.Dismiss();
-                            }
-                        }
-
-                        for (int j = 1; j < Players[i].Party.Count; j++)
-                        {
-                            Players[i].Party[j].Dismiss();
-                        }
-
-                        Players[i].IsDead = true;
-                        Players[i].DiedThisRound = true;
-                        Players[i].Character.Location = null;
-                    }
-                }
-                else
-                {
-                    Players[i].DiedThisRound = false;
-                    // fix for saves that don't do this yet
-                    Players[i].Character.Location = null;
+                    // Local combat may already have finished the death animation.
+                    if (player.DiedThisRound)
+                        ReleaseFollowers(player);
+                    player.DiedThisRound = false;
+                    player.Character.Location = null;
+                    continue;
                 }
 
-                if (!Players[i].IsDead)
+                // A follower can die and remove itself during daily upkeep.
+                for (int i = 0; i < player.Party.Count && !player.Character.IsDead;)
                 {
-                    for (int j = 0; j < Players[i].Party.Count; j++)
-                        Players[i].Party[j].Turn();
+                    Character member = player.Party[i];
+                    member.Turn();
+                    if (i < player.Party.Count && player.Party[i] == member)
+                        i++;
+                }
+
+                // The server checks IsDead immediately after this turn.
+                if (player.Character.IsDead)
+                {
+                    ReleaseFollowers(player);
+                    player.IsDead = true;
+                    player.DiedThisRound = true;
+                    player.Character.Location = null;
                 }
             }
 
             // handle respawnings
             Respawn.Object.Turn();
+        }
+
+        void ReleaseFollowers(Player player)
+        {
+            foreach (Location location in Locations)
+                if (location.Player == player)
+                    foreach (Character member in location.CampNPC)
+                        member.Dismiss();
+
+            for (int i = player.Party.Count - 1; i > 0; i--)
+                player.Party[i].Dismiss();
         }
 
         public virtual void TurnLocations(StateLinkList<Location> LocationList)

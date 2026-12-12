@@ -96,7 +96,6 @@ namespace Burntime.Remaster
         bool cameraPanActive;
         bool followSelectedCharacter;
         Character lastSelectedCharacter;
-        bool groupMenuOpen;
         LocationInteractionMode interactionMode = LocationInteractionMode.Talk;
         bool cursorShowsFight;
         bool characterCycleLatched;
@@ -124,8 +123,6 @@ namespace Burntime.Remaster
 
             menu = new MenuWindow(App);
             menu.Layer += 50;
-            menu.ShortcutAction = OnMenuShortcut;
-            menu.HeldShortcutAction = OnMenuHeldShortcut;
             menu.Hide();
             Windows += menu;
 
@@ -1045,7 +1042,8 @@ namespace Burntime.Remaster
             // Touch gets a persistent popup with a separate group panel.
             // Mouse retains the original combined context-menu ordering.
             openedByMouse &= app.LastInputMode != InputMode.Touch;
-            groupMenuOpen = false;
+            menu.ShortcutAction = OnMenuShortcut;
+            menu.HeldShortcutAction = OnMenuHeldShortcut;
             menu.FirstLineAction = InputAction.None;
             menu.Clear();
 
@@ -1155,7 +1153,9 @@ namespace Burntime.Remaster
             if (!HasGroupMenuCommands())
                 return;
 
-            groupMenuOpen = true;
+            // This menu has no map shortcuts. Let the D-pad navigate its rows.
+            menu.ShortcutAction = null;
+            menu.HeldShortcutAction = null;
             menu.FirstLineAction = InputAction.Secondary;
             menu.Clear();
             AddGroupMenuLines((text, command) =>
@@ -1166,9 +1166,6 @@ namespace Burntime.Remaster
 
         bool OnMenuShortcut(InputAction action)
         {
-            if (groupMenuOpen)
-                return false;
-
             switch (action)
             {
                 case InputAction.Secondary:
@@ -1213,9 +1210,6 @@ namespace Burntime.Remaster
 
         bool OnMenuHeldShortcut(InputAction action, float elapsed)
         {
-            if (groupMenuOpen)
-                return false;
-
             bool handled = action == InputAction.NextTurn && OnHeldInputAction(action, elapsed);
             if (nextTurnTriggered)
                 menu.Hide();

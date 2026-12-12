@@ -6,7 +6,9 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # produced identical reports after removing timing diagnostics.
 expected_modern_hash="4411ce43149f3c1636f8aebcb39b0a122290812daf81e44e0f2be966acb8e2d1"
 expected_dos_hash="982516646c2328f3e861a8a21377788e0ea7b0eb34ee0cd73e7e7dd0e772065b"
-expected_amiga_hash="50cfe06277d0eda85c73ca2455faf4e9e890f7a256f9409396b613abbe8c1a04"
+# Daily deaths now release camps immediately. Albert dies on turn 98 and no
+# longer collects items on turn 99. Verified against two repeat runs.
+expected_amiga_hash="dca7f162261460b2a458f1c824f21f33f0a404964bb9553a46012357252e15d2"
 report_hash() {
   # Machine speed can change both timing values and whether diagnostic lines
   # appear. Keep gameplay state, decisions and repeated-attack observations.
