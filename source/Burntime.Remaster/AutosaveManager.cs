@@ -82,8 +82,13 @@ internal sealed class AutosaveManager
         return oldestFile;
     }
 
-    static DateTime GetLastWriteTimeUtc(string fileName) =>
-        FileSystem.GetLastWriteTimeUtc(SaveFolder + fileName) ?? DateTime.MinValue;
+    static DateTime GetLastWriteTimeUtc(string fileName)
+    {
+        FilePath path = SaveFolder + fileName;
+        if (!FileSystem.ExistsFile(path))
+            return DateTime.MinValue;
+        return FileSystem.GetLastWriteTimeUtc(path) ?? DateTime.MinValue;
+    }
 
     static string GetFileName(int slot) => $"{FilePrefix}{slot + 1}.sav";
 }

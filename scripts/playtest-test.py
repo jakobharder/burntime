@@ -58,6 +58,11 @@ with session() as send:
     assert turn['player']['Day'] > before['Day'], turn
     image = Path(send('screenshot')['screenshot'])
     assert image.read_bytes().startswith(b'\x89PNG')
+    assert send('click Nirvana')['player']['location'] == 'Nirvana'
+    assert send('click Anif')['player']['location'] == 'Anif'
+    saves = image.parent / 'user' / 'saves'
+    assert len(list(saves.glob('autosave-*.sav'))) == 2
+
 
 def slot(view, group, item):
     return next(t['id'] for t in view['controls'] if t['id'].startswith(group + '.') and t['text'] == item)
