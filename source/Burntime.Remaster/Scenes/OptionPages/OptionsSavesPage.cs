@@ -379,6 +379,8 @@ internal class OptionsSavesPage : Container
         }
         else if (direction > 0)
         {
+            if (_saveFocusIndex >= 0)
+                MarkEntry(_saveFocusIndex);
             SelectFirstEnabledAction();
             return;
         }
@@ -400,11 +402,14 @@ internal class OptionsSavesPage : Container
     void SelectFirstEnabledAction()
     {
         SetActionVisibility(true);
-        int preferred = IsActionAvailable(_actionFocusIndex)
-            ? _actionFocusIndex
-            : Array.FindIndex(_actionButtons, button => button.IsVisible && button.IsEnabled);
+        // Never carry an overwrite or delete selection to another slot.
+        int preferred = Array.FindIndex(_actionButtons, button => button.IsVisible && button.IsEnabled);
         if (preferred < 0)
+        {
+            _keyboardArea = KeyboardArea.Slots;
+            UpdateKeyboardFocus();
             return;
+        }
 
         _actionFocusIndex = preferred;
         _keyboardArea = KeyboardArea.Actions;
@@ -529,10 +534,6 @@ internal class OptionsSavesPage : Container
             SetActionVisibility(true);
         }
 
-        _save.IsEnabled = CanCreateSave;
-        _load.IsEnabled = SelectedSave?.IsValid == true;
-        _delete.IsEnabled = SelectedSave is { IsAutosave: false };
-
         if (hoveredAction >= 0 && hoveredAction != _actionFocusIndex)
         {
             _actionFocusIndex = hoveredAction;
@@ -550,6 +551,12 @@ internal class OptionsSavesPage : Container
 
     void SetActionVisibility(bool visible)
     {
+        // MarkEntry can change the target before the next update. Resolve its
+        // actions immediately, and wait for metadata before offering writes.
+        var save = SelectedSave;
+        _load.IsEnabled = save?.IsValid == true;
+        _save.IsEnabled = CanCreateSave && (IsCreateSelected || save?.MetadataLoaded == true);
+        _delete.IsEnabled = save is { MetadataLoaded: true, IsAutosave: false };
         _load.IsVisible = visible && SelectedSave is not null;
         _save.IsVisible = visible;
         _delete.IsVisible = visible && SelectedSave is not null;
@@ -557,7 +564,7 @@ internal class OptionsSavesPage : Container
 
     string GetHintText(SaveInfo? saveInfo)
     {
-        if (saveInfo is null)
+        if (saveInfo is null || !saveInfo.MetadataLoaded)
             return "";
         if (!saveInfo.IsValid)
             return app.ResourceManager.GetString("newburn?37");
@@ -673,7 +680,7 @@ internal class OptionsSavesPage : Container
                 button.Text = GetRowText(saveInfo, button.SecondaryText);
             }
 
-            GuiFont normalFont = saveInfo?.IsValid == false ? _rowFonts.Disabled : _rowFonts.Green;
+            GuiFont normalFont = saveInfo is { MetadataLoaded: true, IsValid: false } ? _rowFonts.Disabled : _rowFonts.Green;
             button.Font = entryIndex == _markedIndex ? _rowFonts.Blue : normalFont;
         }
     }

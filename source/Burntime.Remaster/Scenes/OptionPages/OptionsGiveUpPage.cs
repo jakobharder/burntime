@@ -96,7 +96,9 @@ internal class OptionsGiveUpPage : Container
         if (action.IsUp() || action.IsDown())
         {
             PrepareFocusForInput();
-            MoveFocus(action.IsUp() ? -1 : 1);
+            // From the title screen on iOS, Restart is disabled and Quit is absent.
+            if (_focusIndex >= 0)
+                MoveFocus(action.IsUp() ? -1 : 1);
             return true;
         }
 

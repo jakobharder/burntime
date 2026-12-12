@@ -61,6 +61,10 @@ public partial class MenuWindow
 
     void RenderTouchPanels(RenderTarget target)
     {
+        // Touch queues a load. Request all three pieces on the first frame
+        // and keep the labels and both panels together while they load.
+        ISprite top = _topElement, middle = _middleElement, bottom = _bottomElement;
+        if (!(top.Touch() & middle.Touch() & bottom.Touch())) return;
         touchHeaderFont ??= new GuiFont("font-small.txt", ClassicColors.HudTextHover);
         touchMenuFont ??= new GuiFont(BurntimeClassic.FontName, ClassicColors.LightGray);
         for (int panel = 0; panel < TouchPanelCount; panel++)
@@ -71,7 +75,7 @@ public partial class MenuWindow
             Vector2 size = new(touchPanelWidth, TouchHeaderHeight + count * touchRowHeight + TouchBottomPadding);
             // Reuse the original context-menu cap, sides and foot. Only the
             // middle section is stretched to accommodate larger touch rows.
-            DrawMenuSkin(target, origin, size);
+            DrawMenuSkin(target, origin, size, top, middle, bottom);
             string heading = app.ResourceManager.GetString(panel == 0 && FirstLineAction == InputAction.None ? "controls?22" : "prompts?35");
             touchHeaderFont.DrawText(target, origin + new Vector2(touchPanelWidth / 2, 2), heading, TextAlignment.Center);
             for (int i = start; i < start + count; i++)
@@ -91,10 +95,9 @@ public partial class MenuWindow
             }
         }
     }
-    void DrawMenuSkin(RenderTarget target, Vector2 origin, Vector2 size)
+    void DrawMenuSkin(RenderTarget target, Vector2 origin, Vector2 size,
+        ISprite top, ISprite middle, ISprite bottom)
     {
-        ISprite top = _topElement, middle = _middleElement, bottom = _bottomElement;
-        if (!top.Touch() || !middle.Touch() || !bottom.Touch()) return;
         touchTop ??= top.Clone();
         touchMiddle ??= middle.Clone();
         touchBottom ??= bottom.Clone();
