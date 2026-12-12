@@ -33,9 +33,14 @@
 - 1.3.1: Fixed game setup crack layers
 - 1.3.2: Fixed Android startup and resume initialization
 - 1.3.3: Fixed wide tablet HUD controls and input prompts extending outside safe screen bounds
-- 1.3.3: Fixed missed key presses and scrolling, a crash when closing menus and unintended clicks after switching windows
-- 1.3.3: Fixed the Remaster AI overlooking protective suits when planning construction and equipping characters from its reserve
-- 1.3.3: Fixed items disappearing when reclaiming goods set aside at a trader or leaving them there after a trade
+- 1.3.4: Fixed missed key presses and scrolling, a crash when closing menus and unintended clicks after switching windows
+- 1.3.4: Fixed the Remaster AI overlooking protective suits when planning construction and equipping characters from its reserve
+- 1.3.4: Fixed items disappearing when reclaiming goods set aside at a trader or leaving them there after a trade
+- 1.3.4: Fixed valid saves briefly appearing incompatible and keyboard or controller selection landing on Save or Delete instead of Load
+- 1.3.4: Fixed bosses getting another turn after dying and followers being skipped during daily upkeep or dismissal
+- 1.3.4: Fixed touch menu labels appearing before their background
+- 1.3.4: Fixed D-pad navigation in the group menu when selecting a follower
+- 1.3.4: Pubs and restaurants now leave unused payment items in the offer
 
 ## 1.2 (2026-09-27)
 
