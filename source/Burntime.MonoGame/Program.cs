@@ -4,6 +4,13 @@ using System;
 
 Burntime.Platform.Graphics.CharacterGraphicsOptions.Configure(args);
 
+#if DEBUG
+if (args.FirstOrDefault() == "--playtest")
+{
+    Environment.ExitCode = Burntime.MonoGame.PlaytestRunner.Run(args);
+    return;
+}
+#endif
 if (args.Contains("--store-capture"))
 {
     Environment.ExitCode = Burntime.MonoGame.VisualTestRunner.RunStoreCapture(args);

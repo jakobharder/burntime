@@ -233,6 +233,10 @@ namespace Burntime.Framework
                 app.Engine.BlendOverlay.Block = false;
         }
 
+#if DEBUG
+        public Scene PlaytestScene => activeScene;
+        public Window? PlaytestModal => topModal;
+#endif
         public string? LastScene => sceneQueue.LastOrDefault();
         public bool UseCardinalGamepadMovement => activeScene?.UseCardinalGamepadMovement ?? false;
         public bool UseDiagonalGamepadNavigation => activeScene?.UseDiagonalGamepadNavigation ?? false;

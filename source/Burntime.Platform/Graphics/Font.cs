@@ -281,6 +281,9 @@ public class Font
             float lineWidth = GetWidthFPlain(str, parsed, characterIndex);
             Vector2f resolved = ResolvePosition(target, offset, lineWidth, GetHeight(),
                 align, verticalAlign);
+#if DEBUG
+            if (color.a != 0) target.RecordText(resolved, str);
+#endif
             float renderX = resolved.x;
             offset.y = (int)resolved.y;
 
@@ -367,6 +370,9 @@ public class Font
     {
         ParsedText parsed = ParseText(text);
         target.SelectSprite(Resource.Sprite);
+#if DEBUG
+        if (color.a != 0) target.RecordText(position, parsed.Text);
+#endif
         float renderX = position.x;
         float renderY = position.y;
         if (Resource.Sprite.LinearFiltering)

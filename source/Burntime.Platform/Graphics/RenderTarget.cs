@@ -2,6 +2,16 @@
 
 public class RenderTarget
 {
+#if DEBUG
+    public record TextRun(int x, int y, string text);
+    public List<TextRun>? PlaytestText { get; set; }
+    internal void RecordText(Vector2f position, string text)
+    {
+        if (PlaytestText == null || string.IsNullOrWhiteSpace(text)) return;
+        var point = position + ScreenOffset + Offset;
+        PlaytestText.Add(new((int)point.x, (int)point.y, text));
+    }
+#endif
     public Vector2 Offset { get; set; }
     public float Layer
     {
@@ -108,6 +118,9 @@ public class RenderTarget
     {
         RenderTarget target = new(_engine, new Rect(_rc.Position + rc.Position, rc.Size))
         {
+#if DEBUG
+            PlaytestText = PlaytestText,
+#endif
             Elapsed = Elapsed,
             TotalElapsed = TotalElapsed,
             Offset = Offset

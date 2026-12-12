@@ -4,6 +4,7 @@ using Burntime.Framework;
 using Burntime.Framework.GUI;
 using Burntime.Remaster.Logic;
 using System;
+using System.Linq;
 
 namespace Burntime.Remaster
 {
@@ -402,6 +403,15 @@ namespace Burntime.Remaster
                 : dialogmode == 0 ? 0 : FirstVisibleChoice();
         }
 
+#if DEBUG
+        internal object? PlaytestDialogue => !ready ? null : new
+        {
+            lines = conversation.Text.Skip(dlgoffset).Take(textLinesPerPage),
+            choices = dialogmode == 0 ? new[] { app.ResourceManager.GetString("burn?499") } :
+                conversation.Choices.Select(choice => choice.Text),
+            focusChoiceIndex
+        };
+#endif
         public override void OnRender(RenderTarget target)
         {
             target.RenderRect(FramePos, FrameSize, new PixelColor(128, 0, 0, 0),

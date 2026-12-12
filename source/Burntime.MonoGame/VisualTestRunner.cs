@@ -221,21 +221,8 @@ internal sealed class VisualTestRunner(string outputDirectory, bool touchOnly = 
             deadline.Restart();
             return;
         }
-        var presentation = game.GraphicsDevice.PresentationParameters;
-        int width = game.CaptureTarget?.Width ?? presentation.BackBufferWidth,
-            height = game.CaptureTarget?.Height ?? presentation.BackBufferHeight;
-        Color[] pixels = new Color[width * height];
-        if (game.CaptureTarget != null) game.CaptureTarget.GetData(pixels);
-        else game.GraphicsDevice.GetBackBufferData(pixels);
-        // The window presents the already-composited RGB values as opaque. Backbuffer
-        // alpha contains blend-pass bookkeeping, not transparency for the screenshot.
-        for (int i = 0; i < pixels.Length; i++)
-            pixels[i].A = 255;
-        using Texture2D image = new(game.GraphicsDevice, width, height);
-        image.SetData(pixels);
         string name = names[index];
-        using (var stream = System.IO.File.Create(Path.Combine(OutputDirectory, name + ".png")))
-            image.SaveAsPng(stream, width, height);
+        var (width, height) = SaveScreenshot(game, Path.Combine(OutputDirectory, name + ".png"));
         if (storeMode?.StartsWith("phone", StringComparison.Ordinal) == true) scenes!.ValidatePhoneHudCapture(name);
         if (safeAreaReview) safeAreaFailures.AddRange(scenes!.ValidateSafeScreenCapture(name));
         captured.Add(name);
@@ -261,5 +248,24 @@ internal sealed class VisualTestRunner(string outputDirectory, bool touchOnly = 
                         captured }, new JsonSerializerOptions { WriteIndented = true }));
             game.Exit();
         }
+    }
+
+    internal static (int, int) SaveScreenshot(BurntimeGame game, string path)
+    {
+        var presentation = game.GraphicsDevice.PresentationParameters;
+        int width = game.CaptureTarget?.Width ?? presentation.BackBufferWidth,
+            height = game.CaptureTarget?.Height ?? presentation.BackBufferHeight;
+        Color[] pixels = new Color[width * height];
+        if (game.CaptureTarget != null) game.CaptureTarget.GetData(pixels);
+        else game.GraphicsDevice.GetBackBufferData(pixels);
+        // The window presents the already-composited RGB values as opaque. Backbuffer
+        // alpha contains blend-pass bookkeeping, not transparency for the screenshot.
+        for (int i = 0; i < pixels.Length; i++)
+            pixels[i].A = 255;
+        using Texture2D image = new(game.GraphicsDevice, width, height);
+        image.SetData(pixels);
+        using (var stream = System.IO.File.Create(path))
+            image.SaveAsPng(stream, width, height);
+        return (width, height);
     }
 }

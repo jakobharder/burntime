@@ -191,6 +191,14 @@ namespace Burntime.Remaster.GUI
         public InputAction FirstLineAction { get; set; }
         public float? ExternalPromptLayer { get; set; }
 
+#if DEBUG
+        internal IEnumerable<(string Text, Vector2 Center, bool Focused)> PlaytestRows()
+        {
+            for (int i = 0; i < _menuEntries.Count; i++)
+                yield return (_menuEntries[i].Text, touchLayout ? TouchEntryBounds(i).Center :
+                    new Vector2(MENU_CONTENT_WIDTH / 2, TOP_HEIGHT + i * MIDDLE_HEIGHT + MIDDLE_HEIGHT / 2), i == _focusIndex);
+        }
+#endif
         public override void OnRender(RenderTarget target)
         {
             if (touchLayout)
