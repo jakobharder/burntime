@@ -518,95 +518,58 @@ namespace Burntime.MonoGame
 #endif
         }
 
-        bool _leftClicked = false;
-        bool _rightClicked = false;
         Point? _previousMousePosition;
-        int? _previousScrollWheelValue;
         InputAction _leftStickDirection;
         bool _leftStickNavigationLatched;
 
+#if !IOS && !ANDROID
+        readonly DesktopMouseButton _leftButton = new(MouseButton.Left);
+        readonly DesktopMouseButton _rightButton = new(MouseButton.Right);
+        int? _previousScrollWheelValue;
+
         private void HandleMouseInput()
         {
-            var mouseState = Mouse.GetState();
-            var nativeMousePosition = new Point(mouseState.X, mouseState.Y);
-            bool mouseInside = mouseState.X >= 0 && mouseState.Y >= 0 &&
-                mouseState.X < Resolution.Native.x && mouseState.Y < Resolution.Native.y;
+            var mouse = Mouse.GetState();
+            bool inside = IsActive && mouse.X >= 0 && mouse.Y >= 0 &&
+                mouse.X < Resolution.Native.x && mouse.Y < Resolution.Native.y;
+            IsMouseVisible = !inside;
 
-            // Keep the native cursor available outside an inactive/windowed game,
-            // and hide it again when it enters the active game surface. In
-            // particular, Cocoa can reveal the cursor when it leaves an SDL
-            // window; changing this state on re-entry makes SDL hide it again.
-            IsMouseVisible = !IsActive || !mouseInside;
+            // Keep hover and edge scrolling in sync outside the game surface,
+            // without treating outside presses or wheel movement as game input.
+            var position = IsActive && Resolution.Native.x > 0 && Resolution.Native.y > 0
+                ? (Burntime.Platform.Vector2)(new Vector2f(mouse.X, mouse.Y) * (Vector2f)Resolution.Game / (Vector2f)Resolution.Native)
+                : new Burntime.Platform.Vector2(-1, -1);
+            if (IsActive)
+                DeviceManager.MouseMove(position);
 
-            if (_previousMousePosition.HasValue)
+            bool leftChanged = _leftButton.Update(DeviceManager, position, mouse.LeftButton == ButtonState.Pressed, inside);
+            bool rightChanged = _rightButton.Update(DeviceManager, position, mouse.RightButton == ButtonState.Pressed, inside);
+            DeviceManager.IsRightDown = _rightButton.IsDown;
+
+            int wheelDelta = mouse.ScrollWheelValue - (_previousScrollWheelValue ?? mouse.ScrollWheelValue);
+            _previousScrollWheelValue = mouse.ScrollWheelValue;
+            if (!inside)
             {
-                int deltaX = nativeMousePosition.X - _previousMousePosition.Value.X;
-                int deltaY = nativeMousePosition.Y - _previousMousePosition.Value.Y;
-                if (deltaX * deltaX + deltaY * deltaY > 1)
-                {
+                _previousMousePosition = null;
+                return;
+            }
+
+            var nativePosition = new Point(mouse.X, mouse.Y);
+            if (_previousMousePosition is Point previous)
+            {
+                int dx = mouse.X - previous.X;
+                int dy = mouse.Y - previous.Y;
+                if (dx * dx + dy * dy > 1)
                     _burntimeApp.LastInputMode = InputMode.Mouse;
-                }
             }
-            _previousMousePosition = nativeMousePosition;
+            _previousMousePosition = nativePosition;
 
-            if (!mouseInside)
-            {
-                _leftClicked = false;
-                _rightClicked = false;
-                DeviceManager.MouseLeave();
-            }
-            //else
-            {
-                DeviceManager.IsRightDown = mouseState.RightButton == ButtonState.Pressed;
-
-                var mousePosition = new Vector2f(mouseState.X, mouseState.Y) * (Vector2f)Resolution.Game / (Vector2f)Resolution.Native;
-                DeviceManager.MouseMove(mousePosition);
-
-                if (_previousScrollWheelValue.HasValue && mouseInside)
-                {
-                    int wheelDelta = mouseState.ScrollWheelValue - _previousScrollWheelValue.Value;
-                    if (wheelDelta != 0)
-                    {
-                        _burntimeApp.LastInputMode = InputMode.Mouse;
-                        DeviceManager.MouseWheel(mousePosition, wheelDelta);
-                    }
-                }
-                _previousScrollWheelValue = mouseState.ScrollWheelValue;
-
-                // ignore clicks when not shown and active
-                if (!IsActive) return;
-
-                if (mouseState.LeftButton == ButtonState.Pressed)
-                {
-                    if (!_leftClicked)
-                    {
-                        _burntimeApp.LastInputMode = InputMode.Mouse;
-                        DeviceManager.MouseDown(mousePosition, MouseButton.Left);
-                    }
-                    _leftClicked = true;
-                }
-                if (mouseState.RightButton == ButtonState.Pressed)
-                {
-                    if (!_rightClicked)
-                    {
-                        _burntimeApp.LastInputMode = InputMode.Mouse;
-                        DeviceManager.MouseDown(mousePosition, MouseButton.Right);
-                    }
-                    _rightClicked = true;
-                }
-
-                if (_leftClicked && mouseState.LeftButton == ButtonState.Released)
-                {
-                    DeviceManager.MouseClick(mousePosition, MouseButton.Left);
-                    _leftClicked = false;
-                }
-                if (_rightClicked && mouseState.RightButton == ButtonState.Released)
-                {
-                    DeviceManager.MouseClick(mousePosition, MouseButton.Right);
-                    _rightClicked = false;
-                }
-            }
+            if (leftChanged || rightChanged || wheelDelta != 0)
+                _burntimeApp.LastInputMode = InputMode.Mouse;
+            if (wheelDelta != 0)
+                DeviceManager.MouseWheel(position, wheelDelta);
         }
+#endif
 
         Microsoft.Xna.Framework.Input.KeyboardState _previousKeyboardState;
         GamePadState _previousGamePadState;
@@ -1061,6 +1024,12 @@ namespace Burntime.MonoGame
         {
             base.OnDeactivated(sender, args);
             if (VisualTest != null) return;
+            _leftButton.Cancel();
+            _rightButton.Cancel();
+            _previousMousePosition = null;
+            _previousScrollWheelValue = null;
+            if (DeviceManager != null)
+                DeviceManager.IsRightDown = false;
             _gameThread.SetSuspended(true);
             ResourceManager?.SetSuspended(true);
             Music.SetSuspended(true);

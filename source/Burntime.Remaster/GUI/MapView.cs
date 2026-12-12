@@ -449,6 +449,10 @@ public class MapView : Window
 
     public override void OnUpdate(float Elapsed)
     {
+        // A drag cancelled by focus loss or leaving the window has no click event.
+        if (_rightClickMove.HasValue && !app.DeviceManager.Mouse.IsRightDown)
+            _rightClickMove = null;
+
         bool mouseInputVisible = app.MouseInputVisible;
         if (!mouseInputVisible)
         {

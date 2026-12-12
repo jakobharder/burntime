@@ -32,7 +32,7 @@ public interface IMouseDevice
     /// thread-safe
     /// </summary>
     IEnumerable<MouseClickInfo> ConsumeClicks();
-    IEnumerable<MouseWheelInfo> WheelEvents { get; }
+    MouseWheelInfo[] ConsumeWheelEvents();
 }
 
 sealed class MouseDevice : IMouseDevice
@@ -97,12 +97,13 @@ sealed class MouseDevice : IMouseDevice
         }
     }
 
-    public IEnumerable<MouseWheelInfo> WheelEvents
+    public MouseWheelInfo[] ConsumeWheelEvents()
     {
-        get
+        lock (this)
         {
-            lock (this)
-                return wheelEvents.ToArray();
+            var copy = wheelEvents.ToArray();
+            wheelEvents.Clear();
+            return copy;
         }
     }
 
@@ -193,16 +194,12 @@ public readonly struct Key
 public class Keyboard
 {
     List<Key> keys = new List<Key>();
-    /// <summary>
-    /// returns a copy, thread-safe
-    /// </summary>
-    public Key[] Keys
+    public Key[] ConsumeKeys()
     {
-        get 
+        lock (this)
         {
-            Key[] copy;
-            lock (this)
-                copy =  keys.ToArray();
+            var copy = keys.ToArray();
+            keys.Clear();
             return copy;
         }
     }
@@ -355,10 +352,9 @@ public class DeviceManager
             _gamepadControlsDown.Clear();
     }
 
-    public void Clear(bool preserveQueuedMouseClicks = false)
+    public void Clear()
     {
-        if (!preserveQueuedMouseClicks)
-            _mouse.ClearClicks();
+        _mouse.ClearClicks();
         _mouse.ClearWheelEvents();
         Keyboard.ClearKeys();
     }

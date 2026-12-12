@@ -18,23 +18,22 @@ static class TouchGestureTests
         {
             var app = new Module { Scenes = new() };
             var manager = new SceneManager(app);
-            var stack = (Stack<Window>)typeof(SceneManager).GetField("modalStack",
-                BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(manager)!;
+            app.SceneManager = manager;
+            app.DeviceManager = new(new Burntime.Platform.Utils.Resolution());
+            app.Process(0);
             int cancellations = 0;
             int activations = 0;
             var menu = new HoldCancellationProbe(app, cancelled =>
             {
                 if (cancelled) cancellations++;
                 else activations++;
-                stack.Clear();
-            });
-            stack.Push(menu);
+            }) { IsModal = true };
+            menu.Show();
             manager.QueueTouchGesture(new(TouchGestureKind.HoldEnd, Vector2.Zero,
                 Vector2.Zero, Vector2.Zero), manager.TouchInputContext);
             manager.ClearTouchGestures();
             Equal(0, cancellations, "UI thread only requests cancellation");
-            typeof(SceneManager).GetMethod("Process", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(manager, new object[] { 0f });
+            app.Process(0);
             Equal(1, cancellations, "game thread cancels the held menu");
             Equal(0, activations, "queued release never executes a command");
             return 0;

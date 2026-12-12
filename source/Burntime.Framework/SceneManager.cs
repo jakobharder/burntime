@@ -14,7 +14,9 @@ namespace Burntime.Framework
         List<String> sceneQueue = new List<string>();
         Scene activeScene = null;
         Module app;
-        Stack<Window> modalStack = new Stack<Window>();
+        readonly Stack<Window> modalStack = new();
+        // Keyboard polling runs on a different thread. Only the game thread reads the stack.
+        volatile Window? topModal;
         int blockBlendIn;
         bool blendMusicThroughBridge;
 
@@ -235,10 +237,8 @@ namespace Burntime.Framework
         public bool UseCardinalGamepadMovement => activeScene?.UseCardinalGamepadMovement ?? false;
         public bool UseDiagonalGamepadNavigation => activeScene?.UseDiagonalGamepadNavigation ?? false;
         public bool PreserveMouseModeForDirectionalInput =>
-            modalStack.Count > 0 && modalStack.Peek().PreserveMouseModeForDirectionalInput;
-        internal Window? InputWindow => modalStack.Count > 0
-            ? modalStack.Peek()
-            : activeScene;
+            topModal?.PreserveMouseModeForDirectionalInput ?? false;
+        internal Window? InputWindow => topModal ?? activeScene;
 
         volatile object touchInputContext = new();
         public object TouchInputContext => touchInputContext;
@@ -274,7 +274,7 @@ namespace Burntime.Framework
 
         internal void Render(RenderTarget Target) => activeScene?.Render(Target);
 
-        internal void Process(float Elapsed)
+        internal void Process(float Elapsed, Key[] keys)
         {
             if (System.Threading.Interlocked.Exchange(ref touchCancellationPending, 0) != 0)
             {
@@ -423,7 +423,7 @@ namespace Burntime.Framework
                         handle.MouseClick(click.Position - parentPos, click.Button);
                 }
 
-                foreach (MouseWheelInfo wheel in app.DeviceManager.Mouse.WheelEvents)
+                foreach (MouseWheelInfo wheel in app.DeviceManager.Mouse.ConsumeWheelEvents())
                     handle.MouseWheel(wheel.Position - parentPos, wheel.Delta);
 
                 foreach (InputAction rawAction in app.InputManager.ConsumeActions())
@@ -447,7 +447,6 @@ namespace Burntime.Framework
                     handle.HeldGamepadControl(control, Elapsed);
 
                 // handle keys
-                Key[] keys = app.DeviceManager.Keyboard.Keys;
                 foreach (Key key in keys)
                 {
                     if (key.IsVirtual && key.VirtualKey == SystemKey.F8)
@@ -471,23 +470,17 @@ namespace Burntime.Framework
             CancelTouchPress();
             if (!window.ContinuesTouchHold)
                 touchInputContext = new object();
-            Window handle = null;
-
-            if (modalStack.Count > 0)
-                handle = modalStack.Peek();
-            else
-                handle = activeScene;
-
-            handle.ModalLeave();
-
+            InputWindow?.ModalLeave();
             modalStack.Push(window);
+            topModal = window;
         }
 
         internal void PopModalStack()
         {
             CancelTouchPress();
             touchInputContext = new object();
-            modalStack.Pop();
+            modalStack.TryPop(out _);
+            topModal = modalStack.TryPeek(out var window) ? window : null;
         }
 
         internal void Reset()
@@ -495,6 +488,7 @@ namespace Burntime.Framework
             CancelTouchPress();
             touchInputContext = new object();
             modalStack.Clear();
+            topModal = null;
             activeScene = null;
         }
 

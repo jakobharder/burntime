@@ -233,11 +233,10 @@ namespace Burntime.Remaster
             ResourceManager.Encoding = Encoding.UTF8;
         }
 
-        protected override void OnProcess(float elapsed)
+        protected override void OnProcess(float elapsed, Key[] keys)
         {
             if (MusicMode != MusicModes.Off)
             {
-                Key[] keys = DeviceManager.Keyboard.Keys;
                 foreach (Key key in keys)
                 {
                     if (key.IsVirtual && key.VirtualKey == SystemKey.F9)

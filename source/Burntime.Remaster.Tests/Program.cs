@@ -16,6 +16,7 @@ static class Program
     static int Main()
     {
         Burntime.Platform.IO.FileSystem.AddPackage("classic", System.IO.Path.GetDirectoryName(ResourceFile("rules/dos/items.txt")) + "/../..");
+        Run("desktop input", DesktopInputTests.Cases());
         Run("animation frame tables", AnimationHeaderTests.Cases());
         Run("clothing recolor", ClothingRecolorTests.Cases());
         Run("idle facing", CharacterTests.IdleFacingCases());

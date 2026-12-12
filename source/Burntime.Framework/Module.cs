@@ -84,7 +84,7 @@ namespace Burntime.Framework
         protected virtual void OnInitialize() { }
         protected virtual void OnRun() { }
         protected virtual void OnClose() { }
-        protected virtual void OnProcess(float elapsed) { }
+        protected virtual void OnProcess(float elapsed, Key[] keys) { }
 
         public virtual void AddProcessor(String Extension, ISpriteProcessor Processor)
         {
@@ -204,15 +204,11 @@ namespace Burntime.Framework
             }
             else
             {
-                // process input
-                OnProcess(elapsed);
-
-                // process frame
-                SceneManager.Process(elapsed);
-
-                // Mouse clicks are consumed atomically by SceneManager. Preserve
-                // clicks queued concurrently for the next frame.
-                DeviceManager.Clear(preserveQueuedMouseClicks: true);
+                // Global shortcuts and the scene must see the same key presses.
+                // Input arriving during dispatch belongs to the next frame.
+                var keys = DeviceManager.Keyboard.ConsumeKeys();
+                OnProcess(elapsed, keys);
+                SceneManager.Process(elapsed, keys);
             }
         }
 
