@@ -191,6 +191,12 @@ public sealed class Playtest(BurntimeClassic app)
                     input.MouseClick(p, button);
                 }
                 break;
+            case ["supplies", var food, var water] when Selected is Character member &&
+                int.TryParse(food, out int f) && f >= 0 && f <= member.MaxFood &&
+                int.TryParse(water, out int w) && w >= 0 && w <= member.MaxWater:
+                member.Food = f;
+                member.Water = w;
+                break;
             case ["health", var value] when Selected is Character actor &&
                 int.TryParse(value, out int health) && health is > 0 and <= 100:
                 actor.Health = health;

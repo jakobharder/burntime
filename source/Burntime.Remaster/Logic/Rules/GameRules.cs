@@ -222,12 +222,12 @@ internal sealed class GameRules
         RuleFormulas.DoctorResult(health, payment.GetHealValue(),
             Settings.DoctorHealingFactor, Settings.DoctorHealthCap);
 
-    public int CalculateRestaurantValue(IItemCollection payment) =>
+    public int CalculateRestaurantValue(IEnumerable<Item> payment) =>
         Settings.ServiceValueRule == ServiceValueRule.RemasterNutrition
             ? payment.GetEatValue()
             : OriginalServiceValue(payment);
 
-    public int CalculatePubValue(IItemCollection payment) =>
+    public int CalculatePubValue(IEnumerable<Item> payment) =>
         Settings.ServiceValueRule == ServiceValueRule.RemasterNutrition
             ? payment.GetDrinkValue()
             : OriginalServiceValue(payment);
@@ -273,7 +273,7 @@ internal sealed class GameRules
         TableCombat.Roll(attacker, UsesArmour ? defender : null,
             Settings, useAmmo, UsesArmour);
 
-    static int OriginalServiceValue(IItemCollection payment) =>
+    static int OriginalServiceValue(IEnumerable<Item> payment) =>
         RuleFormulas.OriginalServiceValue(payment.Select(item => item.TradeValue));
 
     static void TurnOriginalEmployed(Character character, int? naturalHealingThreshold,

@@ -146,7 +146,7 @@ public static class ItemCollectionExtensions
     /// </summary>
     /// <param name="me">collection of items</param>
     /// <returns>eat value</returns>
-    public static int GetEatValue(this IItemCollection me)
+    public static int GetEatValue(this IEnumerable<Item> me)
     {
         float v = 0;
         foreach (Item item in me)
@@ -159,7 +159,7 @@ public static class ItemCollectionExtensions
     /// </summary>
     /// <param name="me">collection of items</param>
     /// <returns>drink value</returns>
-    public static int GetDrinkValue(this IItemCollection me)
+    public static int GetDrinkValue(this IEnumerable<Item> me)
     {
         float v = 0;
         foreach (Item item in me)

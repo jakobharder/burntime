@@ -3,7 +3,7 @@
 observe | read (drawn text) | step FRAMES (60/s) | screenshot | quit
 click/right/hover/tap/long TARGET | drag FROM TO | wheel TARGET DELTA
 press ACTION | hold ACTION FRAMES | key Enter | pad A | text NAME
-give ITEM_ID | health 1..100 | save (map/location) | restore (reload last save)
+give ITEM_ID | health 1..100 | supplies FOOD WATER | save (map/location) | restore (reload last save)
 TARGET is a control id, unique one-word label or game coordinate x,y.
 """
 import argparse

@@ -5,6 +5,8 @@ using Burntime.Framework;
 using Burntime.Framework.GUI;
 using Burntime.Remaster.GUI;
 using Burntime.Remaster.Logic;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Burntime.Remaster.Scenes
 {
@@ -254,33 +256,51 @@ namespace Burntime.Remaster.Scenes
             UpdateServiceText();
         }
 
+        int ServiceValue(IEnumerable<Item> payment) => serviceType == RoomType.Pub
+            ? Classic.Game.RuleBook.CalculatePubValue(payment)
+            : Classic.Game.RuleBook.CalculateRestaurantValue(payment);
+
         void CommitOffer()
         {
-            switch (serviceType)
+            if (serviceType == RoomType.Doctor)
             {
-                case RoomType.Doctor:
-                    ActiveCharacter.Health = Classic.Game.RuleBook.CalculateDoctorResult(
-                        ActiveCharacter.Health, offer);
-                    UpdateDoctorText();
-                    break;
-                case RoomType.Pub:
-                    lastAmount = Classic.Game.RuleBook.CalculatePubValue(offer);
-                    UpdateServiceText();
-                    ServiceGroup.Drink(serviceLeader, lastAmount);
-                    break;
-                case RoomType.Restaurant:
-                    lastAmount = Classic.Game.RuleBook.CalculateRestaurantValue(offer);
-                    UpdateServiceText();
-                    ServiceGroup.Eat(serviceLeader, lastAmount);
-                    break;
+                ActiveCharacter.Health = Classic.Game.RuleBook.CalculateDoctorResult(
+                    ActiveCharacter.Health, offer);
+                UpdateDoctorText();
+                offer.Clear();
+                return;
             }
+
+            int value = ServiceValue(offer);
+            int unused = serviceType == RoomType.Pub
+                ? ServiceGroup.Drink(serviceLeader, value)
+                : ServiceGroup.Eat(serviceLeader, value);
+            lastAmount = value - unused;
+            if (lastAmount == 0 && value > 0)
+            {
+                responseText = [app.ResourceManager.GetString(serviceType == RoomType.Pub
+                    ? "tooltip?94" : "tooltip?70")];
+                return;
+            }
+
+            UpdateServiceText();
+            // Pay in offer order. A fractional item may round to zero on its
+            // own but still be needed to cover a whole day together with others.
+            var payment = offer.ToList();
+            for (int i = payment.Count - 1; i >= 0; i--)
+            {
+                if (ServiceValue(payment.Take(i)) >= lastAmount ||
+                    (ServiceValue([payment[i]]) == 0 &&
+                     ServiceValue(payment.Where((_, index) => index != i)) >= lastAmount))
+                    payment.RemoveAt(i);
+            }
+            foreach (Item item in payment)
+                offer.Remove(item);
         }
 
         void UpdateServiceText()
         {
-            int value = serviceType == RoomType.Pub
-                ? Classic.Game.RuleBook.CalculatePubValue(offer)
-                : Classic.Game.RuleBook.CalculateRestaurantValue(offer);
+            int value = ServiceValue(offer);
             int baseLine = serviceType == RoomType.Pub ? 550 : 530;
 
             if (lastAmount == 0)
@@ -363,7 +383,6 @@ namespace Burntime.Remaster.Scenes
                 return;
 
             CommitOffer();
-            offer.Clear();
             keyboardNavigation.ItemsChanged();
         }
 

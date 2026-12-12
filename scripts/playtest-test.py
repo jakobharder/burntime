@@ -63,6 +63,30 @@ with session() as send:
     saves = image.parent / 'user' / 'saves'
     assert len(list(saves.glob('autosave-*.sav'))) == 2
 
+    assert send('pad Menu')['scene'] == 'OptionsScene'
+    send('pad A')  # New manual save. Metadata loads asynchronously.
+    for _ in range(30):
+        selected = send('pad A')
+        focus = next((t['text'] for t in selected['controls'] if t['focused']), None)
+        assert focus not in ('SAVE', 'DELETE')
+        if focus == 'LOAD':
+            break
+    assert focus == 'LOAD'
+    send('pad DPadRight')
+    send('pad DPadRight')
+    send('pad DPadUp')
+    assert any(t['focused'] and t['text'] == 'LOAD' for t in send('pad A')['controls'])
+    assert send('pad B')['scene'] == 'MapScene'
+
+    send('health 1')
+    for _ in range(10):
+        turn = send('hold NextTurn 45')
+        if turn['scene'] == 'ImageScene':
+            break
+        assert turn['player']['Health'] > 0, 'Dead player received another turn'
+    assert turn['scene'] == 'ImageScene'
+    assert send('key Enter')['scene'] == 'MenuScene'
+
 
 def slot(view, group, item):
     return next(t['id'] for t in view['controls'] if t['id'].startswith(group + '.') and t['text'] == item)
@@ -96,3 +120,17 @@ with session('trader') as send:
     assert send('key Escape')['scene'] == 'LocationScene'
     ground = send('press Inventory')
     assert any(t['text'] == 'item_snake' for t in ground['controls']), ground
+
+for service, stat, first, supplies in [('pub', 'Water', 'item_bottle', '9 4'),
+                                      ('restaurant', 'Food', 'item_knife', '8 5')]:
+    with session(service) as send:
+        full = send()['player']
+        send('click item_snake')
+        refused = send('pad Y')
+        assert slot(refused, 'offer', first) and slot(refused, 'offer', 'item_snake')
+        send('supplies ' + supplies)
+        served = send('press Action')
+        assert served['player'][stat] == full[stat]
+        assert [t['text'] for t in served['controls'] if t['id'].startswith('offer.')] == ['item_snake']
+        send('click actionButton')
+        assert Counter(send('pad B')['player']['items']) == Counter(full['items'])
