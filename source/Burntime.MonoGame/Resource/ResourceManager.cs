@@ -86,8 +86,9 @@ namespace Burntime.Platform.Resource
                 processor.Shadow = font.Info.BackColor;
 
                 SpriteFrame frame = new();
+                int fontMemory = frame.LoadFromProcessor(processor, keepSystemCopy: true, publishSync: sprites);
                 lock (sprites)
-                    MemoryUsage += frame.LoadFromProcessor(processor, keepSystemCopy: true);
+                    MemoryUsage += fontMemory;
 
                 Sprite sprite = new Sprite(this, "", frame)
                 {
@@ -285,8 +286,10 @@ namespace Burntime.Platform.Resource
 
                     Sprite.internalFrames[i] = Sprite.internalFrames[i] ?? new SpriteFrame();
 
+                    int frameMemory = Sprite.internalFrames[i].LoadFromProcessor(loader,
+                        recolorRgb: id.RecolorRgb, publishSync: sprites);
                     lock (sprites)
-                        MemoryUsage += Sprite.internalFrames[i].LoadFromProcessor(loader, recolorRgb: id.RecolorRgb);
+                        MemoryUsage += frameMemory;
                     Sprite.internalFrames[i].Resolution = Sprite.internalFrames[0].Resolution;
                 }
             }
@@ -297,8 +300,10 @@ namespace Burntime.Platform.Resource
                     Sprite.Animation.Frame = 0;
                     Sprite.Animation.FrameCount = 1;
                 }
+                int spriteMemory = Sprite.internalFrames[0].LoadFromProcessor(loader,
+                    recolorRgb: id.RecolorRgb, publishSync: sprites);
                 lock (sprites)
-                    MemoryUsage += Sprite.internalFrames[0].LoadFromProcessor(loader, recolorRgb: id.RecolorRgb);
+                    MemoryUsage += spriteMemory;
             }
 
             _engine.DecreaseLoadingCount();
