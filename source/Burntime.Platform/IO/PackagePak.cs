@@ -107,6 +107,19 @@ class PackagePak : IPackage
 
             PakFileInfo info = dicFiles[filePath.PathWithoutPackage];
 
+            byte[]? archive = GetArchive();
+            if (archive != null)
+            {
+                long position = (long)info.Position + basePos;
+                if (position < 0 || info.Length < 0 || position + info.Length > archive.Length)
+                    return null;
+                // Callers get their own writable copy, as with the file-based path.
+                MemoryStream cached = new MemoryStream(info.Length);
+                cached.Write(archive, (int)position, info.Length);
+                cached.Seek(0, SeekOrigin.Begin);
+                return new File(cached, info.Name);
+            }
+
             using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             MemoryStream fileInMemory = new MemoryStream();
             stream.Seek(info.Position + basePos, SeekOrigin.Begin);
@@ -133,6 +146,36 @@ class PackagePak : IPackage
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return null;
+        }
+    }
+
+    // Opening the archive for every resource is slow on scanned or synced
+    // folders, and map tiles alone request it hundreds of times.
+    const long MaxCachedArchiveBytes = 64 * 1024 * 1024;
+    readonly object archiveSync = new();
+    byte[]? archive;
+    bool archiveUnavailable;
+
+    byte[]? GetArchive()
+    {
+        lock (archiveSync)
+        {
+            if (archive != null || archiveUnavailable)
+                return archive;
+
+            try
+            {
+                if (new FileInfo(path).Length <= MaxCachedArchiveBytes)
+                    archive = System.IO.File.ReadAllBytes(path);
+                else
+                    archiveUnavailable = true;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // Fall back to reading the individual file directly.
+                archiveUnavailable = true;
+            }
+            return archive;
         }
     }
 
