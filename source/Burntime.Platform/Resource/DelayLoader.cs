@@ -16,6 +16,8 @@ public class DelayLoader
     readonly object _loadSync = new();
 
     bool _started;
+    int _perfBatchCount;
+    long _perfBatchStart;
     volatile bool _stopLoader;
     volatile bool _suspended;
 
@@ -93,6 +95,7 @@ public class DelayLoader
 
                 if (nextToLoad is not null)
                 {
+                    if (_perfBatchCount++ == 0) _perfBatchStart = System.Diagnostics.Stopwatch.GetTimestamp();
                     _resourceManager.Reload(nextToLoad, ResourceLoadType.Now);
 
                     lock (_loadingQueue)
@@ -105,6 +108,12 @@ public class DelayLoader
 
             if (_suspended || !IsLoading)
             {
+                if (_perfBatchCount > 0)
+                {
+                    double batchMs = (System.Diagnostics.Stopwatch.GetTimestamp() - _perfBatchStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    if (batchMs >= 250) Log.Info($"Loaded {_perfBatchCount} sprites in {batchMs:0} ms");
+                    _perfBatchCount = 0;
+                }
                 // Enqueue, resume, and stop all signal this event.
                 _loadingRequested.WaitOne();
             }

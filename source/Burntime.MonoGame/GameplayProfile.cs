@@ -57,9 +57,9 @@ internal sealed class GameplayProfile
     {
         string? scenario = Environment.GetEnvironmentVariable("BURNTIME_PROFILE_GAMEPLAY");
         if (scenario is not ("map" or "location")) return null;
-        if (!OperatingSystem.IsMacOS() && !OperatingSystem.IsIOS())
+        if (!OperatingSystem.IsMacOS() && !OperatingSystem.IsIOS() && !OperatingSystem.IsWindows())
         {
-            Console.Error.WriteLine("Gameplay profiling currently requires Darwin CPU clocks (macOS/iOS).");
+            Console.Error.WriteLine("Gameplay profiling requires Darwin or Windows CPU clocks.");
             return null;
         }
         int fps = Environment.GetEnvironmentVariable("BURNTIME_PROFILE_FPS") == "60" ? 60 : 30;
@@ -277,6 +277,7 @@ internal sealed class GameplayProfile
                     json.WriteNumber("p95CpuMs", Percentile(phase.Cpu, .95));
                     json.WriteNumber("averageWallMs", phase.Wall.Count == 0 ? 0 : phase.Wall.Average());
                     json.WriteNumber("p95WallMs", Percentile(phase.Wall, .95));
+                    json.WriteNumber("maxWallMs", phase.Wall.Count == 0 ? 0 : phase.Wall.Max());
                     json.WriteNumber("cpuMsPerSecond", phase.Cpu.Sum() / duration);
                     json.WriteNumber("allocatedBytesPerFrame", phase.Cpu.Count == 0 ? 0 : phase.Allocated / phase.Cpu.Count);
                     json.WriteEndObject();
@@ -305,6 +306,25 @@ internal sealed class GameplayProfile
     struct Timespec { public long Seconds, Nanoseconds; }
     [DllImport("libSystem.dylib", EntryPoint = "clock_gettime")]
     static extern int ClockGetTime(int clock, out Timespec time);
-    static double CpuTime(int clock) => ClockGetTime(clock, out Timespec time) == 0
-        ? time.Seconds + time.Nanoseconds / 1_000_000_000.0 : 0;
+    [DllImport("kernel32.dll")]
+    static extern IntPtr GetCurrentThread();
+    [DllImport("kernel32.dll")]
+    static extern bool GetThreadTimes(IntPtr thread, out long creation, out long exit, out long kernel, out long user);
+
+    // Clock 12 is the whole process, clock 16 the calling thread.
+    static double CpuTime(int clock)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            if (clock == 12)
+            {
+                using Process process = Process.GetCurrentProcess();
+                return process.TotalProcessorTime.TotalSeconds;
+            }
+            return GetThreadTimes(GetCurrentThread(), out _, out _, out long kernel, out long user)
+                ? (kernel + user) / 10_000_000.0 : 0;
+        }
+        return ClockGetTime(clock, out Timespec time) == 0
+            ? time.Seconds + time.Nanoseconds / 1_000_000_000.0 : 0;
+    }
 }

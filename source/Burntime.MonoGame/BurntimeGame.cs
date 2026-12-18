@@ -1015,6 +1015,7 @@ namespace Burntime.MonoGame
         {
             base.OnActivated(sender, args);
             if (VisualTest != null) return;
+            Log.Info("Window activated; game resumed");
             ResourceManager?.SetSuspended(false);
             Music.SetSuspended(false);
             _gameThread.SetSuspended(false);
@@ -1024,6 +1025,7 @@ namespace Burntime.MonoGame
         {
             base.OnDeactivated(sender, args);
             if (VisualTest != null) return;
+            Log.Info("Window deactivated; game paused");
             _leftButton.Cancel();
             _rightButton.Cancel();
             _previousMousePosition = null;
