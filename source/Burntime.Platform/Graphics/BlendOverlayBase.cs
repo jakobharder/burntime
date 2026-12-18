@@ -30,10 +30,33 @@ public abstract class BlendOverlayBase
     /// <param name="wait">Block current thread</param>
     public void FadeOut(bool wait = false)
     {
+        Volatile.Write(ref _opaqueFrames, 0);
         _blendFade.FadeTo = 1;
 
-        if (wait)
-            Thread.Sleep(500 + (int)((1 - _blendFade.State) * 1000 / _blendFade.Speed));
+        if (!wait)
+            return;
+
+        // Upper bound, also used when nothing is presented (inactive window,
+        // single-threaded test loops): the previous fixed delay.
+        int timeout = 500 + (int)((1 - _blendFade.State) * 1000 / _blendFade.Speed);
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        // The second opaque update proves that one opaque frame was presented.
+        while (Volatile.Read(ref _opaqueFrames) < 2 &&
+            System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds < timeout)
+            Thread.Sleep(1);
+    }
+
+    int _opaqueFrames;
+
+    /// <summary>
+    /// Call once per presented frame after updating the fade state.
+    /// </summary>
+    protected void TrackOpaqueFrame()
+    {
+        if (_blendFade.State >= 1)
+            Interlocked.Increment(ref _opaqueFrames);
+        else
+            Volatile.Write(ref _opaqueFrames, 0);
     }
 
     /// <summary>
