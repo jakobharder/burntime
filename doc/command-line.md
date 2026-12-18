@@ -11,7 +11,7 @@
 | `--fps` | Show FPS and texture memory |
 | `--window-size WIDTHxHEIGHT` | Set the windowed client size |
 
-### Normal-speed gameplay profiling (macOS/iOS)
+### Normal-speed gameplay profiling (macOS/iOS/Windows)
 
 On macOS, run `scripts/gameplay-profile.sh OUTPUT_DIRECTORY [30|60]`.
 It builds Release and runs the map and a busy location sequentially, using the
@@ -42,4 +42,6 @@ The opt-in environment variables also work in the iOS app:
 
 The profiler never loads player saves. It creates a seeded fixture and directs
 settings/saves to its output folder. iOS writes the report and stays open;
-macOS exits after reporting. The native CPU clocks currently support macOS/iOS.
+macOS and Windows exit after reporting. The native CPU clocks support macOS, iOS,
+and Windows. On Windows, set the variables and start the game directly; the window
+must keep focus, because the game pauses while inactive.

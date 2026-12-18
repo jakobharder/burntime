@@ -16,6 +16,7 @@ public class BlendOverlay : BlendOverlayBase
     {
         if (!(BlockFadeOut && _blendFade.IsFadingOut))
             _blendFade.Update(elapsedSeconds);
+        TrackOpaqueFrame();
     }
 
     public void Render(SpriteBatch spriteBatch)

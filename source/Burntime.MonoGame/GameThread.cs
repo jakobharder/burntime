@@ -107,6 +107,9 @@ internal class GameThread
             gameTime.Elapsed = (now - previousFrame) / (float)Stopwatch.Frequency;
             previousFrame = now;
             _call(gameTime);
+            double perfMs = (Stopwatch.GetTimestamp() - now) * 1000.0 / Stopwatch.Frequency;
+            // Cheap stall diagnostics; ordinary scene changes stay below this.
+            if (perfMs >= 500) Log.Info($"Slow game frame: {perfMs:0} ms");
 
             nextFrame += frameTicks;
             long completed = Stopwatch.GetTimestamp();

@@ -24,37 +24,57 @@ public class SpriteFrame : Platform.Graphics.GenericSpriteFrame<Texture2D>
     {
     }
 
-    public int LoadFromProcessor(ISpriteProcessor loader, bool keepSystemCopy = false, uint? recolorRgb = null)
+    /// <summary>
+    /// Decodes into a private buffer and publishes the finished frame under
+    /// <paramref name="publishSync"/>, so the render thread, which creates
+    /// textures under the same lock, never waits for a decode and never sees a
+    /// partially rendered buffer.
+    /// </summary>
+    public int LoadFromProcessor(ISpriteProcessor loader, bool keepSystemCopy = false, uint? recolorRgb = null,
+        object? publishSync = null)
     {
         const int PIXEL_BYTES = 4;
-        _keepSystemCopy = keepSystemCopy;
 
-        _textureSize = new(MakePowerOfTwo(loader.Size.x), MakePowerOfTwo(loader.Size.y));
-        _usedMemory = _textureSize.Count * PIXEL_BYTES;
+        Vector2 size = loader.Size;
+        Vector2 textureSize = new(MakePowerOfTwo(size.x), MakePowerOfTwo(size.y));
+        int usedMemory = textureSize.Count * PIXEL_BYTES;
 
-        _systemCopy = new byte[_usedMemory];
-        using (MemoryStream stream = new(_systemCopy))
-            loader.Render(stream, _textureSize.x * PIXEL_BYTES);
+        byte[] systemCopy = new byte[usedMemory];
+        using (MemoryStream stream = new(systemCopy))
+            loader.Render(stream, textureSize.x * PIXEL_BYTES);
 
 #warning TODO how to avoid ARGB -> ABGR?
-        for (int y = 0; y < _textureSize.y; y++)
+        if (BitConverter.IsLittleEndian)
         {
-            for (int x = 0; x < _textureSize.x; x++)
+            Span<uint> pixels = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(systemCopy.AsSpan());
+            for (int i = 0; i < pixels.Length; i++)
             {
-                (_systemCopy[(y * _textureSize.x + x) * PIXEL_BYTES + 2], _systemCopy[(y * _textureSize.x + x) * PIXEL_BYTES + 0]) =
-                    (_systemCopy[(y * _textureSize.x + x) * PIXEL_BYTES + 0], _systemCopy[(y * _textureSize.x + x) * PIXEL_BYTES + 2]);
+                uint pixel = pixels[i];
+                pixels[i] = (pixel & 0xFF00FF00u) | ((pixel & 0xFFu) << 16) | ((pixel >> 16) & 0xFFu);
             }
+        }
+        else
+        {
+            for (int i = 0; i < systemCopy.Length; i += PIXEL_BYTES)
+                (systemCopy[i + 2], systemCopy[i]) = (systemCopy[i], systemCopy[i + 2]);
         }
 
         if (recolorRgb.HasValue)
-            Platform.Graphics.GreenClothingRecolor.Apply(_systemCopy, recolorRgb.Value);
+            Platform.Graphics.GreenClothingRecolor.Apply(systemCopy, recolorRgb.Value);
 
-        Size = loader.Size;
-        TimeStamp = Stopwatch.GetTimestamp();
-        IsLoading = false;
-        IsLoaded = true;
-        _videoMemoryAccounted = true;
-        return _usedMemory;
+        lock (publishSync ?? systemCopy)
+        {
+            _keepSystemCopy = keepSystemCopy;
+            _textureSize = textureSize;
+            _usedMemory = usedMemory;
+            _systemCopy = systemCopy;
+            Size = size;
+            TimeStamp = Stopwatch.GetTimestamp();
+            IsLoading = false;
+            IsLoaded = true;
+            _videoMemoryAccounted = true;
+        }
+        return usedMemory;
     }
 
     public int CreateTexture(RenderDevice renderDevice)
