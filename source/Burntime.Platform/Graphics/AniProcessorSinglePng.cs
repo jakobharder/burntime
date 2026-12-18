@@ -35,14 +35,36 @@ public class PngSpriteSheetProcessor : ISpriteProcessor, ISpriteAnimationProcess
     {
         if (_png is null)
         {
-            _png = new SpriteProcessorPng();
-            _png.Process(_format);
+            _png = GetDecodedSheet(_format);
 
             _columns = (int)System.Math.Floor(_png.Size.x / (float)_size.x);
             _rows = (int)System.Math.Ceiling((_frameOffset + _frameCount) / (float)_columns);
         }
         _frame = frame + _frameOffset;
         return true;
+    }
+
+    // Every frame of a sheet is a separate sprite with its own processor.
+    // Without sharing, a map decodes the complete tile sheet once per tile.
+    // Weak references let the decoded pixels go once loading has finished.
+    static readonly Dictionary<string, WeakReference<SpriteProcessorPng>> decodedSheets = [];
+
+    static SpriteProcessorPng GetDecodedSheet(string file)
+    {
+        lock (decodedSheets)
+        {
+            if (decodedSheets.TryGetValue(file, out var reference) &&
+                reference.TryGetTarget(out SpriteProcessorPng? cached))
+                return cached;
+        }
+
+        // Decode outside the lock; a rare duplicate decode is harmless.
+        SpriteProcessorPng decoded = new();
+        decoded.Process(file);
+
+        lock (decodedSheets)
+            decodedSheets[file] = new WeakReference<SpriteProcessorPng>(decoded);
+        return decoded;
     }
 
     public void Process(ResourceID id)
